@@ -262,7 +262,7 @@ async function getTestLeaderboardRows(
       });
     }
 
-    const totalPicked = submission.choices.length;
+    const totalPicked = submission.choices.filter((choice) => choice.fight.result?.status !== "CANCELLED").length;
 
     return {
       userId: submission.user.id,

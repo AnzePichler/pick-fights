@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getEventLeaderboardRows, type LeaderboardRow } from "@/lib/leaderboards";
 import { EVENTS_PER_PAGE, getPagination } from "@/lib/pagination";
 import Navbar from "@/components/Navbar";
+import headerStyles from "@/components/event-header.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -201,13 +202,15 @@ export default async function EventsPage({ searchParams }: PageProps) {
 
       <main className="min-h-screen bg-zinc-100 p-6 text-black">
         <section className="mx-auto max-w-6xl">
-          <div className="mb-6 rounded-3xl bg-white p-6 shadow-sm">
-            <h1 className="text-4xl font-black tracking-tight">Events</h1>
-
-            <p className="mt-2 text-sm font-semibold text-neutral-500">
+          <header className={headerStyles.pageHeader}>
+            <div className={headerStyles.heading}>
+              <p className={`${headerStyles.eyebrow} ${headerStyles.eventsEyebrow}`}>Event archive</p>
+              <h1 className={headerStyles.eventTitle}>Events</h1>
+            </div>
+            <p className="w-full text-sm font-semibold text-neutral-500">
               Browse previous event picks and event-specific leaderboards.
             </p>
-          </div>
+          </header>
 
           {eventCards.length === 0 ? (
             <div className="rounded-3xl bg-white p-8 text-center shadow-sm">

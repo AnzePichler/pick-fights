@@ -84,33 +84,53 @@ model UserAvatar {
 }
 
 model Event {
-  id              String           @id @default(cuid())
-  name            String
-  slug            String           @unique
-  startsAt        DateTime
-  lockAt          DateTime
-  status          EventStatus      @default(DRAFT)
-  isActive        Boolean          @default(false)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @default(now()) @updatedAt
-  fights          Fight[]
-  submissions     PickSubmission[]
-  userScores      UserEventScore[]
-  fantasyLineups  FantasyLineup[]
-  syncEnabled     Boolean          @default(false)
-  providerEventId String?          @unique
-  nextSyncAt      DateTime?
-  syncLeaseUntil  DateTime?
-  syncLeaseToken  String?
-  lastSyncAt      DateTime?
-  lastSyncError   String?          @db.Text
-  syncFailures    Int              @default(0)
-  syncFinishedAt  DateTime?
-  resultVersion   Int              @default(0)
-  lastResultAt    DateTime?
+  id                   String            @id @default(cuid())
+  name                 String
+  slug                 String            @unique
+  startsAt             DateTime
+  lockAt               DateTime
+  status               EventStatus       @default(DRAFT)
+  isActive             Boolean           @default(false)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @default(now()) @updatedAt
+  fights               Fight[]
+  submissions          PickSubmission[]
+  userScores           UserEventScore[]
+  fantasyLineups       FantasyLineup[]
+  syncEnabled          Boolean           @default(false)
+  providerEventId      String?           @unique
+  providerBoutExclusions Json?
+  nextSyncAt           DateTime?
+  syncLeaseUntil       DateTime?
+  syncLeaseToken       String?
+  lastSyncAt           DateTime?
+  lastSyncError        String?           @db.Text
+  syncFailures         Int               @default(0)
+  syncFinishedAt       DateTime?
+  resultVersion        Int               @default(0)
+  lastResultAt         DateTime?
+  nextEventPreparation EventPreparation?
 
   @@index([isActive, status])
   @@index([syncEnabled, nextSyncAt])
+}
+
+model EventPreparation {
+  id            String    @id @default(cuid())
+  sourceEventId String    @unique
+  sourceEvent   Event     @relation(fields: [sourceEventId], references: [id], onDelete: Restrict)
+  state         String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  leaseUntil    DateTime?
+  leaseToken    String?
+  lastError     String?   @db.Text
+  draftEventId  String?   @unique
+  snapshot      Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([state, nextAttemptAt])
 }
 
 model Fighter {
@@ -127,6 +147,7 @@ model Fighter {
   winsBySub      Int?
   winsByDec      Int?
   nickname       String?
+  profileUrl     String?
   imageUrl       String?
   countryFlagUrl String?
   createdAt      DateTime @default(now())
@@ -145,6 +166,7 @@ model Fight {
   fighterBId         String
   order              Int
   status             FightStatus @default(ACTIVE)
+  isTitleFight       Boolean     @default(false)
   weightClass        String?
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @default(now()) @updatedAt
@@ -283,4 +305,14 @@ model UserEventScore {
   @@index([eventId])
   @@index([userId])
   @@index([eventId, points])
+}
+
+model FighterAdminChange {
+  id        String   @id @default(cuid())
+  fighterId String
+  adminId   String
+  snapshot  Json
+  createdAt DateTime @default(now())
+
+  @@index([fighterId, createdAt])
 }

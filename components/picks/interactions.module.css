@@ -1,0 +1,54 @@
+.fight { animation: enter 280ms ease-out backwards; }
+.mobileStats { display: none; }
+.card { transition: box-shadow 180ms ease; }
+.fighter { transition: background-color 160ms ease; }
+.fighter[data-fighter-side="left"] { --fighter-hover: var(--pf-surface, #fff1f2); --fighter-focus: #EF233C; }
+.fighter:focus-visible { outline: 2px solid var(--fighter-focus, #2b7fff); outline-offset: 3px; }
+.portrait { transition: transform 200ms ease; }
+.fighter[aria-pressed="true"] .portrait { transform: translateY(-2px); }
+.selection { animation: reveal 180ms ease-out; }
+.selectionIcon { animation: select 220ms ease-out; }
+.card details[open] .stats { animation: enter 220ms ease-out; }
+.statBar { transform-origin: left; }
+.statBar[data-side="right"] { transform-origin: right; }
+.card details[open] .statBar { animation: fill 400ms ease-out; }
+.feedback { animation: enter 200ms ease-out; }
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes select { from { scale: 0.7; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { box-shadow: 0 6px 24px #1717170d; }
+  .fighter[aria-disabled="false"]:hover { background-color: var(--fighter-hover, var(--pf-surface, #f5f8ff)); }
+  .fighter[aria-disabled="false"]:hover .portrait { transform: translateY(-3px) scale(1.03); }
+}
+
+.fighter[aria-disabled="false"]:active .portrait { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fight, .selection, .selectionIcon, .card details[open] .stats, .card details[open] .statBar, .feedback { animation: none; }
+  .card, .fighter, .portrait { transition: none; }
+  .fighter[aria-pressed="true"] .portrait,
+  .fighter[aria-disabled="false"]:is(:hover, :active) .portrait { transform: none; }
+}
+
+.mobileChampion, .mobileExpand { display: none; }
+
+/* Keep expanded fighter statistics close to the surrounding card content. */
+.stats { padding-bottom: 12px; }
+.stats > div { padding-top: 16px; padding-bottom: 16px; }
+@media (min-width: 768px) {
+  .stats > div { padding-top: 24px; padding-bottom: 24px; }
+}
+
+
+.statsSurface { background: rgb(255 255 255 / 70%); }
+:global(html[data-theme="dark"]) .statsSurface { background: #0e0e0e; color: #fff; }
+:global(html[data-theme="dark"]) .statsSurface :global(.text-neutral-500) { color: #bdbdbd; }
+:global(html[data-theme="dark"]) .statsSurface :global(.text-neutral-800) { color: #fff; }
+:global(html[data-theme="dark"]) .statsSurface :global(.bg-neutral-100) { background: #222222; }

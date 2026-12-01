@@ -1,12 +1,44 @@
-.panel { background: white; border-radius: 16px; padding: 16px; }
+.panel { border-top: 1px solid var(--pf-surface, #f0f0f0); padding: 16px; }
 .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.rounds { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 8px; }
+.rounds { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 8px; }
 .option { min-width: 0; height: 48px; border: 0; border-radius: 8px; background: transparent; color: #a4aab2; box-shadow: var(--shadow-sm, 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1)); font-size: 13px; font-weight: 750; letter-spacing: .025em; cursor: pointer; }
-.option[data-state="picked"] { background: #2b7fff; color: white; box-shadow: none; }
+.option[data-state="picked"] { background: var(--pick-color, #2b7fff); color: white; box-shadow: none; }
 .option[data-state="correct"] { background: #2ca778; color: white; box-shadow: none; }
-.option[data-state="wrong"] { background: #f84c55; color: white; box-shadow: none; }
+.option[data-state="wrong"] { background: #EF233C; color: white; box-shadow: none; }
 .option[data-state="actual"] { color: #2ca778; box-shadow: inset 0 0 0 4px #2ca778; }
 .option[data-state="void"] { color: white; background: #737373; box-shadow: none; }
 .option:disabled { cursor: default; opacity: 1; }
-.option:focus-visible { outline: 2px solid #2b7fff; outline-offset: 3px; }
+.option:focus-visible { outline: 2px solid var(--pick-color, #2b7fff); outline-offset: 3px; }
+.option { transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+.option:not(:disabled):active { transform: scale(0.97); }
+.rounds { animation: rounds-enter 180ms ease-out; }
+@keyframes rounds-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (hover: hover) and (pointer: fine) {
+  .option:not(:disabled):hover:not(:active) { transform: translateY(-2px); box-shadow: 0 4px 12px color-mix(in srgb, var(--pick-color, #2b7fff) 14%, transparent); }
+  .option[data-state="idle"]:not(:disabled):hover { background: color-mix(in srgb, var(--pick-color, #2b7fff) 8%, white); color: var(--pick-color, #2563eb); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .option { transition: none; }
+  .option:not(:disabled):hover:not(:active), .option:not(:disabled):active { transform: none; }
+  .rounds { animation: none; }
+}
 @media (min-width: 768px) { .panel { padding: 18px 24px; } }
+
+
+.summaryPanel { --summary-inset: 8px; --summary-radius: calc(1.5rem - 16px); --card-radius: 1rem; display: flex; justify-content: flex-start; padding: 0 var(--summary-inset) var(--summary-inset); }
+.summaryPanel[data-side="right"] { justify-content: flex-end; }
+.summary { position: relative; display: flex; width: calc((100% + 2 * var(--summary-inset)) / 3); min-height: 36px; overflow: hidden; border-radius: max(0px, calc(var(--card-radius) - var(--summary-inset))); }
+ .summaryText { display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 8px; font-size: 11px; font-weight: 600; color: #a4aab2; }
+.summary { align-items: center; justify-content: center; }
+.summary:has(.summaryText[data-state="picked"]) { background: var(--pick-color, #2b7fff); }
+.summary:has(.summaryText[data-state="correct"]) { background: #2ca778; }
+.summary:has(.summaryText[data-state="wrong"]) { background: #EF233C; }
+.summary:has(.summaryText[data-state="void"]) { background: #737373; }
+.summaryText[data-state="picked"], .summaryText[data-state="correct"], .summaryText[data-state="wrong"], .summaryText[data-state="void"] { color: white; }
+.summaryDot { color: white; line-height: 1; font-size: 11px; pointer-events: none; }
+@media (min-width: 768px) { .summaryPanel { --summary-inset: 8px; --summary-radius: calc(1.85rem - 18px); --card-radius: 1.25rem; } }
+
+/* Tighten the gap above saved finish predictions without changing fighter content. */
+:global([data-fighter-card]):has(.summaryPanel) > details > summary { padding-bottom: 0; }
+
+:global([data-fighter-card]):has(.summaryPanel) :global([data-fighter-side]) { padding-bottom: 4px; }

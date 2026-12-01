@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -33,12 +32,6 @@ export default async function FantasyPage({ searchParams }: {
       },
     },
   });
-
-  const entries = await prisma.fantasyLineup.findMany({
-    where: { userId: session.user.id, event: { slug: { not: "ufc-test" }, status: { not: "DRAFT" } } },
-    orderBy: { event: { startsAt: "desc" } },
-    select: { event: { select: { id: true, name: true } } },
-  });
   const renderedAt = new Date().getTime();
 
   return (
@@ -60,17 +53,8 @@ export default async function FantasyPage({ searchParams }: {
                 { id: fight.fighterAId, fightId: fight.id, name: fight.fighterA.name, imageUrl: fight.fighterA.imageUrl, opponent: fight.fighterB.name, odds: fight.fighterAOdds, isUnderdog: fight.fighterAIsUnderdog },
                 { id: fight.fighterBId, fightId: fight.id, name: fight.fighterB.name, imageUrl: fight.fighterB.imageUrl, opponent: fight.fighterA.name, odds: fight.fighterBOdds, isUnderdog: fight.fighterBIsUnderdog },
               ])} />
-          ) : <p className="rounded-3xl bg-white p-6">No playable event found. Your previous lineups are listed below.</p>}
-          {entries.length > 0 && (
-            <section className="mt-8 rounded-3xl bg-white p-6">
-              <h2 className="mb-3 text-lg font-black">Your event lineups</h2>
-              <ul className="flex flex-wrap gap-3">
-                {entries.map(({ event: entry }) => <li key={entry.id}>
-                  <Link href={`/fantasy?event=${entry.id}`} className="font-semibold underline">{entry.name}</Link>
-                </li>)}
-              </ul>
-            </section>
-          )}
+          ) : <p className="py-6">No playable event found.</p>}
+
         </section>
       </main>
     </>

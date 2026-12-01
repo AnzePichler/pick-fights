@@ -18,14 +18,8 @@ export function getRarityMultiplier({
   winnerPickCount: number;
   totalPickCount: number;
 }) {
-  const percentage = (winnerPickCount / totalPickCount) * 100;
-
-  if (percentage >= 60) return 1;
-  if (percentage >= 40) return 1.15;
-  if (percentage >= 25) return 1.3;
-  if (percentage >= 10) return 1.5;
-
-  return 1.75;
+  if (totalPickCount <= 0) return 1;
+  return winnerPickCount / totalPickCount < 0.35 ? 1.2 : 1;
 }
 
 export function getMethodBonus({
@@ -57,10 +51,10 @@ export function getMethodBonus({
       resultRound != null &&
       pickedRound === resultRound
     ) {
-      return 50;
+      return 25;
     }
 
-    return 25;
+    return 15;
   }
 
   return 0;
@@ -103,7 +97,8 @@ export function calculatePickPoints({
     resultRound: result.round,
   });
 
-  return Math.round((BASE_WINNER_POINTS + methodBonus) * rarityMultiplier);
+  // The legacy multiplier field now only marks eligibility for the flat bonus.
+  return BASE_WINNER_POINTS + methodBonus + (rarityMultiplier > 1 ? 10 : 0);
 }
 
 export function isCorrectWinnerPick({

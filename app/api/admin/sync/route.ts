@@ -1,3 +1,4 @@
+import { CRON_WAKE_TAG } from "@/lib/cron-wake";
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
@@ -7,12 +8,15 @@ import { ResultError, withEventLock } from "@/lib/results";
 import { syncEvent } from "@/lib/result-sync";
 import { fetchProviderEvent, normalizedName, ProviderError } from "@/lib/ufcalendar";
 
+import { createBoutExclusions, exclusionInput, protectedCancelledBoutIds } from "@/lib/provider-bout-exclusions";
+
 const command = z.discriminatedUnion("action", [
   z.object({ action: z.literal("disable"), eventId: z.string().min(1) }),
   z.object({ action: z.literal("sync"), eventId: z.string().min(1) }),
   z.object({ action: z.literal("release"), eventId: z.string().min(1), fightId: z.string().min(1) }),
   z.object({ action: z.literal("protect"), eventId: z.string().min(1), fightId: z.string().min(1) }),
   z.object({ action: z.literal("configure"), eventId: z.string().min(1), providerEventId: z.string().regex(/^[a-zA-Z0-9-]{1,120}$/),
+    exclusions: z.array(exclusionInput).max(50).default([]),
     mappings: z.array(z.object({ fightId: z.string().min(1), providerFightId: z.string().regex(/^\d+$/), swap: z.boolean() })).min(1).max(50) }),
 ]);
 
@@ -22,10 +26,10 @@ export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
     const event = await prisma.event.findUnique({ where: { id: params.get("eventId") ?? "" }, select: {
-      id: true, startsAt: true, slug: true, fights: { where: { status: "ACTIVE" }, select: { id: true, providerFightId: true, fighterA: { select: { name: true } }, fighterB: { select: { name: true } } } },
+      id: true, startsAt: true, slug: true, providerBoutExclusions: true, fights: { where: { status: "ACTIVE" }, select: { id: true, providerFightId: true, fighterA: { select: { name: true } }, fighterB: { select: { name: true } } } },
     } });
     if (!event || event.slug === "ufc-test") return NextResponse.json({ error: "Live event not found." }, { status: 404 });
-    const provider = await fetchProviderEvent(params.get("providerEventId") ?? "");
+    const provider = await fetchProviderEvent(params.get("providerEventId") ?? "", { preview: true });
     const suggestions = event.fights.map((fight) => {
       const localA = normalizedName(fight.fighterA.name);
       const localB = normalizedName(fight.fighterB.name);
@@ -36,7 +40,7 @@ export async function GET(request: Request) {
       const remote = matches.length === 1 ? matches[0] : null;
       return { fightId: fight.id, providerFightId: remote?.id ?? "", swap: remote ? normalizedName(remote.fighter_a?.name ?? "") !== localA : false };
     });
-    return NextResponse.json({ provider, suggestions, timingWarning: Math.abs(new Date(provider.starts_at).getTime() - event.startsAt.getTime()) > 60_000 }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ provider, suggestions, exclusions: event.providerBoutExclusions, timingWarning: Math.abs(new Date(provider.starts_at).getTime() - event.startsAt.getTime()) > 60_000 }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof ProviderError ? error.message : "Unable to preview the event." }, { status: 400 });
   }
@@ -52,11 +56,12 @@ export async function POST(request: Request) {
     if (input.action === "sync") {
       const outcome = await syncEvent(input.eventId, true);
       if (outcome.changed) revalidateTag("leaderboards", { expire: 0 });
+      revalidateTag(CRON_WAKE_TAG, { expire: 0 });
       return NextResponse.json(outcome);
     }
     const provider = input.action === "configure" ? await fetchProviderEvent(input.providerEventId) : null;
     await withEventLock(prisma, input.eventId, async (transaction) => {
-      const event = await transaction.event.findUniqueOrThrow({ where: { id: input.eventId }, include: { fights: true } });
+      const event = await transaction.event.findUniqueOrThrow({ where: { id: input.eventId }, include: { fights: { include: { result: true } } } });
       if (event.slug === "ufc-test") throw new ResultError("Test events cannot use live sync.");
       if (input.action === "disable") {
         await transaction.event.update({ where: { id: event.id }, data: { syncEnabled: false, nextSyncAt: null, syncLeaseUntil: null, syncLeaseToken: null } });
@@ -75,8 +80,13 @@ export async function POST(request: Request) {
       const activeFights = event.fights.filter((fight) => fight.status === "ACTIVE");
       if (input.mappings.length !== activeFights.length || new Set(input.mappings.map((mapping) => mapping.fightId)).size !== activeFights.length || new Set(input.mappings.map((mapping) => mapping.providerFightId)).size !== input.mappings.length) throw new ResultError("Map every active fight exactly once.");
       const mappedIds = new Set(input.mappings.map((mapping) => mapping.providerFightId));
-      if (provider.card.some((fight) => fight.status !== "cancelled" && !mappedIds.has(fight.id))) throw new ResultError("The provider has additional bouts. Update the local card before enabling sync.");
-      await transaction.fight.updateMany({ where: { eventId: event.id }, data: { providerFightId: null, providerFighterAId: null, providerFighterBId: null } });
+      let exclusions;
+      try { exclusions = createBoutExclusions(provider, mappedIds, input.exclusions, session.user.id); }
+      catch (error) { throw new ResultError(error instanceof Error ? error.message : "Invalid cancellation review."); }
+      const excludedIds = new Set([...protectedCancelledBoutIds(provider, event.fights), ...exclusions.map((entry) => entry.providerFightId)]);
+      const unmatched = provider.card.filter((fight) => fight.status !== "cancelled" && !mappedIds.has(fight.id) && !excludedIds.has(fight.id));
+      if (unmatched.length) throw new ResultError(`Review additional provider bouts before enabling sync: ${unmatched.map((fight) => `${fight.fighter_a?.name ?? "TBA"} vs ${fight.fighter_b?.name ?? "TBA"} (${fight.status ?? "unknown"})`).join("; ")}.`);
+      await transaction.fight.updateMany({ where: { eventId: event.id, status: "ACTIVE" }, data: { providerFightId: null, providerFighterAId: null, providerFighterBId: null } });
       for (const mapping of input.mappings) {
         if (!activeFights.some((fight) => fight.id === mapping.fightId)) throw new ResultError("Mapping is for an inactive or unrelated fight.");
         const remote = provider.card.find((fight) => fight.id === mapping.providerFightId);
@@ -88,10 +98,11 @@ export async function POST(request: Request) {
         } });
       }
       await transaction.event.update({ where: { id: event.id }, data: {
-        providerEventId: provider.id, syncEnabled: true, nextSyncAt: event.startsAt > new Date() ? event.startsAt : new Date(),
+        providerBoutExclusions: exclusions, providerEventId: provider.id, syncEnabled: true, nextSyncAt: event.startsAt > new Date() ? event.startsAt : new Date(),
         syncFailures: 0, lastSyncError: null, syncFinishedAt: null, syncLeaseUntil: null, syncLeaseToken: null,
       } });
     });
+    revalidateTag(CRON_WAKE_TAG, { expire: 0 });
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof ProviderError || error instanceof ResultError || error instanceof SyntaxError) return NextResponse.json({ error: error instanceof SyntaxError ? "Invalid JSON." : error.message }, { status: 400 });

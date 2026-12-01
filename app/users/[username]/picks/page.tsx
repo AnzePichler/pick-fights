@@ -286,11 +286,10 @@ export default async function UserPicksPage({ params, searchParams }: PageProps)
 
     const cachedScore = scoreByEventId.get(submission.event.id);
 
-    const total = cachedScore?.totalPicked ?? submission.choices.length;
+    const total = submission.choices.filter((choice) => choice.fight.result?.status !== "CANCELLED").length;
     const correct = cachedScore?.correct ?? liveCorrect;
     const points = cachedScore?.points ?? livePoints;
     const correctPercentage =
-      cachedScore?.correctPercentage ??
       (total === 0 ? 0 : Math.round((correct / total) * 1000) / 10);
 
     return {
@@ -691,7 +690,7 @@ function PickPointsBreakdown({
               : "bg-neutral-100 text-neutral-500"
           }`}
         >
-          ×{formatMultiplier(rarityMultiplier)}
+          {rarityMultiplier > 1 ? "+10 pts" : "No bonus"}
         </span>
       )}
 
@@ -780,11 +779,7 @@ function getRoundPredictionState({
   return pickedRound === resultRound ? "correct" : "wrong";
 }
 
-function formatMultiplier(multiplier: number) {
-  return Number.isInteger(multiplier)
-    ? multiplier.toFixed(0)
-    : multiplier.toFixed(2).replace(/0$/, "");
-}
+
 
 function formatPercentage(value: number) {
   return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);

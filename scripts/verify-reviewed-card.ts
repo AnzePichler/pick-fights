@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { cardPairKey as pair, matchesReviewedCard as matches } from "../lib/reviewed-card";
+const old = pair("Adrian Yanez", "Juan Diaz");
+const replacement = pair("Alatengheili", "Juan Diaz");
+const other = pair("Fighter One", "Fighter Two");
+const reviewed = [{ pair: replacement, previous: [old] }, { pair: other, previous: [] }];
+assert.equal(matches([old, other], reviewed), true, "Audited replacement allows stale official listing");
+assert.equal(matches([replacement, other], reviewed), true, "Updated official card matches");
+assert.equal(matches([old, pair("Fighter One", "Unknown")], reviewed), false, "Unrelated opponent changes stay blocked");
+assert.equal(matches([old, other, replacement], reviewed), false, "Extra bouts stay blocked");
+assert.equal(matches([old], reviewed), false, "Missing bouts stay blocked");
+assert.equal(matches([old, other], [{ pair: replacement, previous: [] }, reviewed[1]]), false, "Unaudited substitutions stay blocked");
+assert.equal(matches([old, old], reviewed), false, "Duplicate official bouts stay blocked");
+console.log("Reviewed card safeguard fixtures passed.");

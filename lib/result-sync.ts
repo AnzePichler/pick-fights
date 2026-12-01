@@ -1,15 +1,18 @@
 import { randomUUID } from "node:crypto";
+import { syncIntervalMs, nextSyncSlot } from "./sync-schedule";
 import { prisma } from "./prisma";
 import { applyResults, recalculateEventScores, withEventLock, type ResultUpdate } from "./results";
 import { fetchProviderEvent, normalizeProviderResult, ProviderError } from "./ufcalendar";
 
-export const SYNC_INTERVAL_MS = 6 * 60_000;
+import { protectedCancelledBoutIds, reviewedExclusionIds } from "./provider-bout-exclusions";
+
+export const SYNC_INTERVAL_MS = syncIntervalMs();
 const LEASE_MS = 2 * 60_000;
 const MAX_EVENT_MS = 18 * 60 * 60_000;
 const RECONCILE_MS = 12 * 60 * 60_000;
 
 export function getNextSyncSlot(now = new Date()) {
-  return new Date((Math.floor(now.getTime() / SYNC_INTERVAL_MS) + 1) * SYNC_INTERVAL_MS);
+  return nextSyncSlot(SYNC_INTERVAL_MS, now);
 }
 
 export async function syncEvent(eventId: string, force = false) {
@@ -43,7 +46,9 @@ export async function syncEvent(eventId: string, force = false) {
       const warnings: string[] = [];
       const updates: ResultUpdate[] = [];
       const activeFights = current.fights.filter((fight) => fight.status === "ACTIVE");
-      const mappedIds = new Set(activeFights.map((fight) => fight.providerFightId));
+      const excludedIds = protectedCancelledBoutIds(provider, current.fights);
+      for (const id of reviewedExclusionIds(provider, current.providerBoutExclusions)) excludedIds.add(id);
+      const mappedIds = new Set([...activeFights.map((fight) => fight.providerFightId), ...excludedIds]);
       if (provider.card.some((fight) => fight.status !== "cancelled" && !mappedIds.has(fight.id))) warnings.push("The provider card has unmapped bouts. Review the card mapping.");
       if (provider.status === "postponed" || provider.status === "cancelled") warnings.push("The provider event was postponed or cancelled. Review event timing and picks.");
       for (const fight of activeFights) {
@@ -65,7 +70,7 @@ export async function syncEvent(eventId: string, force = false) {
         const result = updatedResults.get(fight.id) ?? fight.result;
         return result && result.status !== "PENDING";
       });
-      const liveCard = provider.card.filter((fight) => fight.status !== "cancelled");
+      const liveCard = provider.card.filter((fight) => fight.status !== "cancelled" && !excludedIds.has(fight.id));
       const allRemoteFinal = liveCard.length > 0 && liveCard.every((fight) => fight.status === "completed" || fight.status === "no_contest");
       const headliner = liveCard.find((fight) => fight.is_main) ?? liveCard.find((fight) => fight.ordering === 1);
       const headlinerFinal = headliner?.status === "completed" || headliner?.status === "no_contest";

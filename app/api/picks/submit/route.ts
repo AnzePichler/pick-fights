@@ -1,3 +1,4 @@
+import { pickRoundLimit } from "@/lib/fight-rounds";
 // app/api/picks/submit/route.ts
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -20,7 +21,7 @@ const submitPicksSchema = z.object({
           pickedRound: z.number().int().min(1).max(5).nullable().optional(),
         })
         .transform((choice) => {
-          const pickedMethod = choice.pickedMethod ?? null;
+          const pickedMethod = choice.pickedMethod ?? "DECISION";
 
           return {
             ...choice,
@@ -83,6 +84,8 @@ export async function POST(request: Request) {
           },
           select: {
             id: true,
+            order: true,
+            isTitleFight: true,
             fighterAId: true,
             fighterBId: true,
           },
@@ -231,6 +234,10 @@ export async function POST(request: Request) {
             status: 400,
           },
         );
+      }
+
+      if (choice.pickedRound != null && choice.pickedRound > pickRoundLimit(fight, event.fights)) {
+        return NextResponse.json({ error: "This fight only allows three-round predictions." }, { status: 400 });
       }
 
       const pickedFighterBelongsToFight =

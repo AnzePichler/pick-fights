@@ -1,0 +1,148 @@
+.board { font-variant-numeric: tabular-nums; }
+.board a:focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }
+.board table { min-width: 0; table-layout: fixed; }
+.board th { color: var(--pf-text, #525252); }
+.board th:first-child { width: 90px; }
+.board th:nth-child(2) { width: 34%; }
+.board td { height: 78px; padding: 10px 18px; }
+.board td a { min-width: 0; max-width: 100%; gap: 12px; }
+.board td a > div { min-width: 0; }
+.board td a > div > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board td a > div > div:first-child { font-size: 15px; }
+.board td a > span { width: 40px; height: 40px; }
+.board tbody tr { border-bottom: 1px solid #e5e5e5; }
+.board :global(.text-neutral-400) { color: #666; }
+.mine { background: var(--pf-surface, #eff6ff); box-shadow: inset 4px 0 #2563eb; }
+.you { display: inline-block; margin-left: 8px; font-size: 11px; color: #1d4ed8; }
+.rank { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; font-weight: 800; color: var(--pf-text, #525252); background: var(--pf-surface, #f5f5f5); }
+.rank1 { background: #fef3c7; color: #854d0e; }
+.rank2 { background: #e5e7eb; color: #374151; }
+.rank3 { background: #ffedd5; color: #9a3412; }
+.mobileRow { border-radius: 16px; padding: 16px; background-color: white; border: 1px solid #e5e5e5; }
+.mobileRow.mine { background-color: var(--pf-surface, #eff6ff); }
+.mobileRow > div:first-child { gap: 8px; }
+.mobileRow a { gap: 8px; }
+.mobileRow a > span { width: 32px; height: 32px; }
+.mobileRow a > div > div:first-child { font-size: 14px; }
+.mobileRow > div:last-child { margin-top: 12px; }
+.mobileRow > div:last-child > div { padding: 10px; }
+
+@media (max-width: 767px) {
+  .board { padding: 16px 8px 100px; }
+  .board header > nav { width: 100%; }
+
+  .board th { padding: 12px 3px; font-size: 8px; letter-spacing: 0; overflow-wrap: anywhere; }
+  .board th:first-child { width: 36px; }
+  .board th:nth-child(2) { width: 36%; }
+  .board th:nth-child(3) { width: 19%; }
+  .board th:nth-child(4) { width: 18%; }
+  .board td { height: 64px; padding: 8px 3px; }
+  .board td a { width: 100%; gap: 5px; }
+  .board td a > span { width: 24px; height: 24px; font-size: 9px; }
+  .board td a > div > div:first-child { font-size: 11px; }
+  .board td a > div > div:last-child { font-size: 9px; }
+  .board td:nth-child(3) span { font-size: 10px; }
+  .board td:nth-child(4) span { padding: 4px 3px; font-size: 10px; }
+  .board td:last-child span { font-size: 14px; overflow-wrap: anywhere; }
+  .rank { width: 28px; height: 30px; border-radius: 8px; font-size: 10px; }
+  .you { margin-left: 3px; font-size: 8px; }
+}
+
+/* Quiet table presentation, following the supplied leaderboard reference. */
+.board { background: var(--pf-surface, #fff); }
+
+.board table { background: var(--pf-surface, #fff); }
+.board table thead tr { background: var(--pf-surface, #fff); text-transform: none; letter-spacing: 0; }
+.board th { padding: 20px 18px; color: #858585; font-size: 13px; font-weight: 500; }
+.board td { height: 82px; padding: 18px; }
+.board tbody tr { border-bottom: 1px solid #e8e8e8; }
+.board tbody tr:last-child { border-bottom: 0; }
+.board td a > span { width: 30px; height: 30px; font-size: 11px; background: var(--pf-surface, #f5f5f5); }
+.board td a > div > div:first-child { font-size: 14px; font-weight: 650; }
+.board td a > div > div:last-child { margin-top: 3px; font-size: 11px; font-weight: 400; color: #888; }
+.board td:nth-child(3) span { font-size: 14px; font-weight: 400; color: #777; }
+.board td:nth-child(4) span { padding: 0; border-radius: 0; background: transparent; font-size: 14px; font-weight: 400; color: #777; }
+.board td:last-child span { font-size: 16px; font-weight: 600; color: var(--pf-text, #262626); }
+.board :global(.overflow-hidden.rounded-3xl) { border-radius: 0; box-shadow: none; }
+.rank, .rank1, .rank2, .rank3 { width: auto; height: auto; border-radius: 0; background: transparent; color: var(--pf-text, #404040); font-size: 14px; font-weight: 600; }
+.mine { background: var(--pf-surface, #fafafa); box-shadow: none; }
+.you { color: #888; font-weight: 500; }
+@media (max-width: 767px) {
+  .board th { padding: 14px 4px; font-size: 9px; }
+  .board td { height: 68px; padding: 12px 4px; }
+  .board td a { gap: 6px; }
+  .board td a > span { width: 22px; height: 22px; font-size: 8px; }
+  .board td a > div > div:first-child { font-size: 11px; }
+  .board td a > div > div:last-child { font-size: 9px; }
+  .board td:nth-child(3) span, .board td:nth-child(4) span { font-size: 11px; }
+  .board td:last-child span { font-size: 13px; }
+  .rank { font-size: 11px; }
+}
+
+/* Compact standings rows. */
+.board td { height: 58px; padding-top: 10px; padding-bottom: 10px; }
+@media (max-width: 767px) {
+  .board td { height: 50px; padding-top: 8px; padding-bottom: 8px; }
+}
+
+.filters { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.gameFilters, .periodFilters { display: grid; padding: 4px; border-radius: 16px; background: var(--pf-surface, #f3f3f3); }
+.gameFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 2; }
+.periodFilters { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 3; }
+.filters a { min-height: 44px; padding: 10px 16px; }
+@media (max-width: 767px) {
+  .board .filters > nav { width: auto; }
+  .filters { gap: 8px; }
+  .filters a { padding: 10px 6px; font-size: 12px; }
+}
+
+/* Keep the controls compact instead of stretching across the table. */
+.gameFilters, .periodFilters { flex: none; }
+.gameFilters { grid-template-columns: repeat(2, 96px); }
+.periodFilters { grid-template-columns: repeat(3, 96px); }
+@media (max-width: 600px) {
+  .filters { flex-wrap: wrap; }
+  .gameFilters { grid-template-columns: repeat(2, 76px); }
+  .periodFilters { grid-template-columns: repeat(3, 76px); }
+}
+
+.filters { justify-content: space-between; }
+.periodFilters { order: 0; }
+.gameFilters { order: 1; }
+
+/* Use the available workspace with slim outer gutters. */
+.board { padding-left: 24px; padding-right: 24px; }
+@media (max-width: 767px) {
+  .board { padding-left: 8px; padding-right: 8px; }
+}
+
+.board { padding-left: clamp(24px, 5vw, 80px); padding-right: clamp(24px, 5vw, 80px); }
+@media (max-width: 767px) {
+  .board { padding-left: 16px; padding-right: 16px; }
+}
+
+@media (min-width: 768px) {
+  .board th:first-child { width: 80px; }
+  .board th:nth-child(2) { width: auto; }
+  .board th:nth-child(3) { width: 140px; }
+  .board th:nth-child(4) { width: 120px; }
+  .board th:nth-child(5) { width: 100px; }
+}
+
+/* Fit the outer section around the unchanged 820px table. */
+.board { width: 100%; max-width: 868px; margin-inline: auto; padding-left: 24px; padding-right: 24px; }
+@media (max-width: 767px) {
+  .board { padding-left: 16px; padding-right: 16px; }
+}
+
+.board td.bestAccuracy span { color: #2ca778; font-weight: 600; }
+
+/* Match the header divider and brighten standings in dark mode. */
+:global(html[data-theme="dark"]) .board tbody tr { border-bottom-color: #303035; }
+:global(html[data-theme="dark"]) .board td a > div > div:first-child,
+:global(html[data-theme="dark"]) .board td:nth-child(3) span,
+:global(html[data-theme="dark"]) .board td:nth-child(4) span { color: #fff; }
+:global(html[data-theme="dark"]) .board td.bestAccuracy span { color: #2ca778; }
+
+:global(html[data-theme="dark"]) .filters a:global(.bg-black) { background-color: #fff; color: #0e0e0e; }
+:global(html[data-theme="dark"]) .filters a:global(.bg-black):hover { background-color: #e5e5e5; }

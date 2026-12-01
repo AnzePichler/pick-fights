@@ -1,0 +1,42 @@
+.shell { min-height: 100vh; background: var(--pf-surface, #f4f4f5); color: transparent; }
+.sidebar { position: fixed; inset: 12px auto 12px 12px; width: 216px; padding: 22px 10px 14px; display: flex; flex-direction: column; gap: 18px; background: var(--pf-surface, white); border: 1px solid var(--pf-surface, #ededee); border-radius: 14px; }
+.line, .icon, .portrait, .finish span, .account > div { display: block; background: var(--pf-surface, #ededee); }
+.brand { height: 49px; padding: 5px 12px 22px; border-bottom: 1px solid var(--pf-surface, #f0f0f0); }
+.brand .line { width: 120px; height: 22px; border-radius: 5px; }
+.links { display: grid; gap: 3px; }
+.link { display: flex; align-items: center; gap: 11px; height: 38px; padding: 8px 11px; }
+.icon { width: 17px; height: 17px; border-radius: 5px; }
+.link .line { width: 90px; height: 10px; border-radius: 4px; }
+.account { margin-top: auto; border-top: 1px solid var(--pf-surface, #eee); padding: 16px 4px 0; display: grid; gap: 10px; }
+.account > div { height: 46px; border-radius: 10px; }
+.content { margin-left: 240px; padding: 40px 24px; max-width: 1072px; }
+.heading { display: grid; gap: 12px; margin-bottom: 32px; }
+.heading .line { width: 55%; height: 30px; border-radius: 6px; }
+.heading .line + .line { width: 30%; height: 12px; }
+.card { margin-bottom: 20px; overflow: hidden; border-radius: 20px; background: var(--pf-surface, #fff); box-shadow: 0 1px 3px #00000008; }
+.fighters { display: flex; justify-content: space-between; gap: 32px; padding: 24px; }
+.fighter { display: flex; align-items: center; gap: 16px; width: 45%; }
+.fighter:last-child { flex-direction: row-reverse; }
+.portrait { width: 96px; height: 96px; flex-shrink: 0; border-radius: 8px; }
+.details { display: grid; gap: 10px; width: 100%; }
+.details .line { height: 14px; border-radius: 4px; }
+.details .line + .line { width: 65%; height: 10px; }
+.finish { border-top: 1px solid var(--pf-surface, #f3f3f3); padding: 12px 24px; display: flex; justify-content: space-between; }
+.finish span { width: 33%; height: 36px; border-radius: 8px; }
+@media (prefers-reduced-motion: no-preference) { .sidebar, .content { animation: pulse 1.8s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: .55; } }
+@media (max-width: 767px) {
+  .sidebar { position: relative; inset: auto; width: 100%; height: 61px; border: 0; border-bottom: 1px solid var(--pf-surface, #eee); border-radius: 0; padding: 18px 16px; }
+  .brand { height: auto; padding: 0; border: 0; }
+  .links { position: fixed; inset: auto 0 0; display: flex; justify-content: space-around; padding: 12px 4px calc(12px + env(safe-area-inset-bottom)); background: var(--pf-surface, white); border-top: 1px solid var(--pf-surface, #eee); }
+  .link { flex-direction: column; gap: 5px; padding: 0; }
+  .link .line { width: 35px; height: 6px; }
+  .account { display: none; }
+  .content { margin: 0; padding: 24px 16px 90px; }
+  .card { border-radius: 16px; }
+  .fighters { padding: 16px 12px; gap: 22px; }
+  .fighter, .fighter:last-child { flex-direction: column; align-items: stretch; gap: 12px; }
+  .portrait { width: 76px; height: 76px; }
+  .fighter:last-child .portrait { align-self: flex-end; }
+  .finish { padding: 10px 12px; }
+}

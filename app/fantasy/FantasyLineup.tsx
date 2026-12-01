@@ -9,31 +9,18 @@ import {
 import FighterPicker from "./FighterPicker";
 import FighterPortrait from "./FighterPortrait";
 import styles from "./lineup.module.css";
+import headerStyles from "@/components/event-header.module.css";
 
-const POSITIONS = [[33, 29], [67, 29], [19, 73], [50, 73], [81, 73]];
+const DISPLAY_SLOTS = [FANTASY_SLOTS[1], FANTASY_SLOTS[2], FANTASY_SLOTS[0], FANTASY_SLOTS[3], FANTASY_SLOTS[4]];
+function roleLabel(id: FantasySlotId) {
+  return id === "FINISH_ONE" ? "Finish 1" : id === "FINISH_TWO" ? "Finish 2" : FANTASY_SLOTS.find((slot) => slot.id === id)!.label;
+}
 
 function lineupKey(choices: FantasyChoice[]) {
   return JSON.stringify(FANTASY_SLOTS.map((slot) => {
     const choice = choices.find((item) => item.slot === slot.id);
     return choice ? [choice.fightId, choice.fighterId] : null;
   }));
-}
-
-function outcomeText(choice: FantasyChoice, fight: FantasyFight | undefined, fighters: FantasyFighter[]) {
-  if (!fight) return "Fight unavailable. No points.";
-  if (fight.status !== "ACTIVE") return "Fight cancelled or replaced. No points.";
-  const result = fight.result;
-  if (!result || result.status === "PENDING") return "Awaiting fight result.";
-  if (result.status === "DRAW") return "Draw. No points.";
-  if (result.status === "NO_CONTEST") return "No contest. No points.";
-  if (result.status !== "WINNER") return "Fight cancelled. No points.";
-  const method = result.method === "KO_TKO" ? "KO/TKO" : result.method === "SUBMISSION" ? "submission" : result.method === "DECISION" ? "decision" : null;
-  if (result.winnerFighterId !== choice.fighterId) {
-    const winner = fighters.find((fighter) => fighter.id === result.winnerFighterId && fighter.fightId === fight.id);
-    return `Lost. ${winner?.name ?? "Opponent"} won${method ? ` by ${method}` : ""}.`;
-  }
-  const score = scoreFantasyChoice(choice, fight);
-  return `Won${method ? ` by ${method}` : ""}. ${score === null ? "Waiting for method confirmation." : score > 0 ? "Slot condition met." : "Slot condition missed — no points."}`;
 }
 
 export default function FantasyLineup({ event, initialNow, initialChoices, fighters, fights }: {
@@ -71,14 +58,17 @@ export default function FantasyLineup({ event, initialNow, initialChoices, fight
   }, [pickingSlot, closed]);
 
   useEffect(() => {
-    const timer = setInterval(() => router.refresh(), 30_000);
-    const refreshOnFocus = () => router.refresh();
+    const refreshOnFocus = () => {
+      if (document.visibilityState !== "hidden") router.refresh();
+    };
+    const timer = closed && event.status !== "COMPLETED" && settledSlots < 5
+      ? setInterval(refreshOnFocus, 6 * 60_000) : null;
     window.addEventListener("focus", refreshOnFocus);
     return () => {
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
       window.removeEventListener("focus", refreshOnFocus);
     };
-  }, [router]);
+  }, [router, closed, event.status, settledSlots]);
 
   function selectFighter(slot: FantasySlotId, fighterId: string) {
     if (closed || saving) return;
@@ -119,84 +109,74 @@ export default function FantasyLineup({ event, initialNow, initialChoices, fight
 
   return (
     <>
-      <header className="mb-6 rounded-3xl bg-white p-6 shadow-sm">
-        <p className="text-sm font-bold uppercase tracking-wider text-neutral-500">Fantasy · Five fighters · 300 points</p>
-        <h1 className="mt-2 text-3xl font-black">{event.name}</h1>
-        <p className="mt-3 font-semibold">{event.status === "COMPLETED" ? "Event complete · Lineup locked" : closed ? "Lineup locked" : `Locks in ${Math.floor(remaining / 3600000)}h ${Math.floor(remaining / 60000) % 60}m ${Math.floor(remaining / 1000) % 60}s`}</p>
-        <p className="mt-2 text-sm text-neutral-600">Five fighters from five different fights. Meet the slot condition to score — otherwise, zero.</p>
-        {closed && <p className="mt-4 text-2xl font-black">{total} / 300 points <span className="text-sm font-medium text-neutral-500">· {settledSlots}/{savedChoices.length} slots settled</span></p>}
-        {closed && savedChoices.length === 0 && <p className="mt-2 text-sm">No lineup was saved for this event.</p>}
+      <header className={headerStyles.pageHeader}>
+        <div className={headerStyles.heading}>
+          <p className={headerStyles.eyebrow}>Fantasy</p>
+          <h1 className={headerStyles.eventTitle}>{event.name}</h1>
+        </div>
+        <div className={headerStyles.eventMeta}>
+          <p className={headerStyles.lockStatus}><span className={`${headerStyles.statusDot} ${!closed ? headerStyles.statusOpen : ""}`} aria-hidden="true" />{event.status === "COMPLETED" ? "Event complete" : closed ? "Lineup locked" : `Locks in ${Math.floor(remaining / 3600000)}h ${Math.floor(remaining / 60000) % 60}m ${Math.floor(remaining / 1000) % 60}s`}</p>
+          {closed && savedChoices.length > 0 && <p className={headerStyles.totalScore}>{total}<span> / 300 pts</span><small>{settledSlots}/{savedChoices.length} settled</small></p>}
+        </div>
         {closed && dirty && <p className="mt-2 text-sm text-red-700">Unsaved changes did not enter. Showing your last saved lineup.</p>}
       </header>
 
       <div className={styles.field} aria-label="Fantasy lineup">
         <div className={styles.fieldTop}><span>PF / FANTASY</span><span>{closed ? "LINEUP LOCKED" : "YOUR LINEUP"}</span></div>
-        <svg className={styles.lines} viewBox="0 0 1000 800" aria-hidden="true">
-          <polygon points="280,62 720,62 950,270 950,550 720,750 280,750 50,550 50,270" />
-          <polygon points="292,88 708,88 924,282 924,538 708,724 292,724 76,538 76,282" />
-          <polygon points="304,114 696,114 898,294 898,526 696,698 304,698 102,526 102,294" className={styles.innerLine} />
-          <text x="500" y="443" textAnchor="middle" className={styles.brand}>PICKFIGHTS</text>
-        </svg>
-        {FANTASY_SLOTS.map((slot, index) => {
+        {DISPLAY_SLOTS.map((slot) => {
           const choice = displayedChoices.find((item) => item.slot === slot.id);
           const selected = fighters.find((fighter) => fighter.id === choice?.fighterId && fighter.fightId === choice?.fightId);
           const score = choice ? scoreFantasyChoice(choice, fights.find((fight) => fight.id === choice.fightId)) : null;
-          const [left, top] = POSITIONS[index];
-          return <section key={slot.id} className={styles.slot} style={{ left: `${left}%`, top: `${top}%` }}>
+          return <section key={slot.id} className={`${styles.slot} ${slot.id === "CAPTAIN" ? styles.captainSlot : ""}`}>
             <button id={`${slot.id}-choose`} type="button" className={styles.choose} disabled={closed || saving}
-              aria-label={`${slot.label}${slot.id.startsWith("FINISH") ? ` ${index}` : ""}: ${selected?.name ?? "Choose fighter"}`}
+              aria-label={`${roleLabel(slot.id)}: ${selected?.name ?? "Add fighter"}`}
               aria-haspopup="dialog" aria-expanded={pickingSlot === slot.id}
               title={`${slot.condition} · ${slot.points} pts`}
               onClick={() => setPickingSlot(slot.id)}>
-              <span className={styles.role}>{slot.label}{slot.id === "CAPTAIN" && <span className={styles.captain}>C</span>}</span>
-              <span className={`${styles.figure} ${!selected ? styles.empty : ""}`}>
-                {selected ? <FighterPortrait key={selected.id + (selected.imageUrl ?? "")} fighter={selected} /> : <span className={styles.plus} aria-hidden="true">+</span>}
+              <span className={styles.role}>{roleLabel(slot.id)}</span>
+              <span key={selected?.id ?? "empty"} className={`${styles.figure} ${!selected ? styles.empty : ""}`}>
+                {selected ? <FighterPortrait key={selected.id + (selected.imageUrl ?? "")} fighter={selected} /> : <svg viewBox="0 0 180 240" fill="currentColor" aria-hidden="true"><circle cx="90" cy="53" r="32" /><path d="M53 96Q90 82 127 96L153 139 166 225H14l13-86 26-43Z" /></svg>}
               </span>
               <span className={styles.namePlate}>
-                <span className={styles.name}>{selected?.name ?? "Choose fighter"}</span>
+                <span className={styles.name}>{selected?.name ?? (closed ? "Not entered" : "+ Add fighter")}</span>
                 <span className={`${styles.detail} ${closed && choice && score !== null ? score > 0 ? styles.scored : styles.missed : ""}`}>
-                  {closed ? !choice ? "Not entered" : score === null ? "Pending" : `${score > 0 ? "+" : ""}${score} pts` : `${slot.points} pts · ${slot.id === "UNDERDOG" ? "Win · > +100" : slot.id === "DECISION" ? "Decision" : slot.id === "CAPTAIN" ? "Win" : "KO / SUB"}`}
+                  {closed && choice ? score === null ? "Pending" : `${score} pts` : `${slot.points} pts`}
                 </span>
               </span>
             </button>
             {!closed && choice && <button type="button" className={styles.remove} disabled={saving} aria-label={`Remove ${selected?.name ?? "fighter"} from ${slot.label}`} onClick={() => selectFighter(slot.id, "")}>Remove</button>}
           </section>;
         })}
-        <div className={styles.fieldBottom}><span>5 FIGHTERS. ONE TEAM.</span><span>PICKFIGHTS</span></div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 px-1 text-xs text-neutral-500">
-        {FANTASY_SLOTS.filter((slot) => slot.id !== "FINISH_TWO").map((slot) => <p key={slot.id}><strong className="text-neutral-700">{slot.label}{slot.id === "FINISH_ONE" ? " ×2" : ""}:</strong> {slot.condition} · {slot.points} pts</p>)}
       </div>
 
       <dialog ref={pickerDialog} className={styles.dialog} aria-label="Choose a fantasy fighter"
         onCancel={() => setPickingSlot(null)} onClose={() => setPickingSlot(null)}
         onClick={(event) => { if (event.target === event.currentTarget && pickingSlot) closePicker(pickingSlot); }}>
         {pickingSlot && !closed && <div className="p-4">
-          <h2 className="px-3 pt-2 text-xl font-black">{FANTASY_SLOTS.find((slot) => slot.id === pickingSlot)?.label}</h2>
+          <h2 className="px-3 pt-2 text-xl font-black">Choose {roleLabel(pickingSlot)}</h2>
           <p className="px-3 pt-2 text-xs text-neutral-500">One fighter per fight. Underdog requires odds greater than +100.</p>
-          <FighterPicker key={pickingSlot} slotLabel={FANTASY_SLOTS.find((slot) => slot.id === pickingSlot)!.label}
+          <FighterPicker key={pickingSlot} slotLabel={roleLabel(pickingSlot)}
             fighters={eligibleFantasyFighters(pickingSlot, activeFighters, choices)}
             selectedId={choices.find((choice) => choice.slot === pickingSlot)?.fighterId} disabled={saving}
             onSelect={(fighterId) => selectFighter(pickingSlot, fighterId)} onClose={() => closePicker(pickingSlot)} />
         </div>}
       </dialog>
 
-      {!closed && <footer className="sticky bottom-4 mt-6 rounded-2xl border border-neutral-200 bg-white p-4 shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p role="status" className="text-sm font-semibold">{choices.length}/5 selected · {saving ? "Saving…" : dirty ? "Unsaved changes" : savedChoices.length === 5 ? "Lineup saved" : "Build your lineup"}</p>
-          <button type="button" disabled={saving || choices.length !== 5 || !dirty} onClick={saveLineup}
-            className="rounded-xl bg-[#2b7fff] px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">{saving ? "Saving…" : "Save lineup"}</button>
+      {!closed && <footer className={styles.lineupFooter}>
+        <div className={styles.lineupActions}>
+          <div role="status" className={styles.lineupSummary}>
+            <span className={`${styles.progressBadge} ${!dirty && savedChoices.length === 5 ? styles.savedBadge : ""}`} aria-hidden="true">{!dirty && savedChoices.length === 5 ? "✓" : `${choices.length}/5`}</span>
+            <div>
+              <p className={styles.statusTitle}>{saving ? "Saving your lineup…" : !dirty && savedChoices.length === 5 ? "Lineup saved" : choices.length === 5 ? "Your lineup is ready" : "Build your lineup"}</p>
+              <p className={styles.statusDetail}>{!dirty && savedChoices.length === 5 ? "All five fighters are in. You can still make changes before lock." : choices.length === 5 ? "Save your five fighters to enter this event." : `Choose ${5 - choices.length} more ${choices.length === 4 ? "fighter" : "fighters"} to complete your team.`}</p>
+            </div>
+          </div>
+          {(dirty || savedChoices.length !== 5) && <button type="button" disabled={saving || choices.length !== 5 || !dirty} onClick={saveLineup}
+            aria-busy={saving}
+            className={`${styles.saveButton} pf-action`}>{saving && <span className="pf-spinner" aria-hidden="true" />}{saving ? "Saving…" : "Save lineup"}</button>}
         </div>
-        {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
+        {error && <p role="alert" className={`${styles.feedback} mt-3 text-sm font-semibold text-red-700`}>{error}</p>}
       </footer>}
-      {closed && <section className="mt-6 rounded-3xl bg-white p-6">
-        <h2 className="font-black">Slot results</h2>
-        <ul className="mt-3 space-y-3">{FANTASY_SLOTS.map((slot, index) => {
-          const choice = savedChoices.find((item) => item.slot === slot.id);
-          return <li key={slot.id} className="text-sm"><strong>{slot.label}{slot.id.startsWith("FINISH") ? ` ${index}` : ""}: </strong>{choice ? outcomeText(choice, fights.find((fight) => fight.id === choice.fightId), fighters) : "Not entered"}</li>;
-        })}</ul>
-      </section>}
       {closed && error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     </>
   );

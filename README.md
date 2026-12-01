@@ -203,6 +203,116 @@ event-locked transactions. Scope a run with `--event=event-slug`. The legacy
 `node scripts/recalculateEventScores.mjs <event-slug> | --all` command delegates
 to the same service and retains its write-by-default behavior.
 
+## Automatic next-event preparation
+
+Production release baseline (November 2, 2026): the preparation migration is
+applied and automatic preparation is enabled. The November 7 card was imported
+as an inactive draft awaiting admin review, including missing odds and an
+unmatched pairing. This is not approval to publish that card. Recheck the live
+Admin queue for current state. Keep `.vercelignore` exclusions for private env
+files and `.local-sandbox/` backups when deploying from a local checkout.
+
+The existing six-minute `/api/cron/results` job can prepare the next event once
+the current active, provider-mapped UFC event is `COMPLETED` and every active
+bout has a settled result. It never opens a new event without admin approval.
+
+Deployment order:
+
+1. Back up the database and apply `20261101010000_event_preparation` using the
+   normal reviewed `npm run db:migrate` process. The migration is additive.
+2. Deploy the application and set server-only `EVENT_PREPARATION_ENABLED=true`.
+   Leave it false to disable discovery without affecting automatic results.
+3. Keep the existing external cron; no second scheduler is needed.
+
+Result polling has priority. An idle cron invocation finds the next future UFC
+event in UFCalendar, locates its official UFC event page, imports the card,
+portraits, countries, rankings and available American odds, and suggests exact
+fighter/corner mappings. It preserves existing fighter profiles and historical
+entries. Athlete links on the official card are also fetched for records, age,
+height, reach, nicknames and win-method counts (the UI calculates percentages).
+Identity-checked profile values refresh existing fighters as well as new ones;
+missing values never erase stored data. Event portraits, country and published
+rankings come from the card. UFC flag codes use FlagCDN instead of unreliable UFC
+image URLs. Profile work is limited to six concurrent requests, four seconds per
+request and twenty seconds total (less if discovery consumed the job budget).
+Failures leave explicit review warnings instead of fabricating statistics; a
+successful draft is not repeatedly fetched and athlete requests use no UFCalendar
+allowance. This enrichment change requires application deployment, not migration.
+
+Existing events can be repaired without recreating fights or touching odds,
+results, scores or saved entries. Preview with
+`npx tsx scripts/enrich-event-fighters.ts --event=<official-event-slug>`.
+After reviewing the preview and backing up the intended database, explicitly add
+`--apply --database-host=<expected-host>` to update only those fighter profiles.
+Concurrent profile edits cause the whole repair transaction to roll back.
+Run `npx tsx scripts/verify-fighter-profiles.ts` for offline parser/import checks.
+
+The importer creates an inactive `DRAFT`, with sync disabled and pending results
+owned by UFCalendar, and exposes a **Next event / Import queue** notification in
+Admin. It does not send email or push notifications. The completed event and
+its scheduled reconciliation remain intact. Partial cards, missing odds,
+ambiguous names and provider/UFC card differences require review, not guesses.
+The published event remains active until the next draft is explicitly approved.
+
+In Admin, review the official source, UTC deadline, every provider pairing and
+corner, and both odds. Fill missing odds and select unmatched pairings manually.
+Use **Save draft** to persist odds, mappings, the deadline and cancellation
+decisions without publishing or making provider requests. Missing odds or
+unselected mappings are allowed while saving; invalid entered odds are not.
+Draft saves use revision checks so an older tab cannot overwrite a newer save.
+Unsaved edits are labelled and trigger a browser reload/close warning.
+
+When a bout exists on UFCalendar but is absent from UFC, save any draft edits,
+then expand **Add missing fights from UFCalendar** and choose **Check UFCalendar
+for missing fights**. Select the verified bouts, enter a reason/source, confirm
+both identities and corners, and choose **Add selected fights to draft**. This
+works only on an unpublished review draft without entries or protected results.
+Confirmation re-fetches the provider and rejects changed opponents, duplicate
+bouts/fighters and stale draft revisions. Existing fighter profiles are preserved;
+new profiles, weight classes and odds remain unknown until reviewed in the editor.
+Enter both odds before approval. Adding bouts does not publish or enable sync.
+Approval rechecks each audited addition against the fresh provider card, allowing
+its absence from UFC while retaining all other official-card checks. A later UFC
+listing of the same bout also passes. Each preview uses at most one provider
+request (with a short cache); confirmation uses one fresh request. Draft refresh
+discards these additions along with other review edits, while retaining the audit.
+Run `node --import tsx scripts/verify-provider-bouts.mjs` for offline addition,
+retry, identity, saved-entry and approval safeguards using mocked providers and
+transactions; this command never connects to a database or external service.
+
+For a confirmed cancelled bout, check **Confirmed cancelled** and enter a
+reason/source. Its odds and provider mapping are optional. Approval requires
+at least five active bouts, each with both odds and a verified mapping. A
+cancelled bout can remain on UFC/provider pages or disappear from them; the
+explicit exclusion is preserved, while new bouts, changed opponents and other
+unresolved card differences still block approval. Cancelled fighters cannot be
+selected in Picks/Fantasy. Publication records a protected cancellation and
+audit reason; result sync does not wait for or resurrect that excluded bout.
+
+**Approve and open event** re-fetches the official card and provider, rejects
+stale cards or changed start times, and atomically opens Picks/Fantasy, switches
+the active event, and enables automatic results scheduled for the first prelim.
+Events with saved entries, published events and protected results cannot be
+recreated. **Refresh / retry import** explicitly discards only an untouched,
+unpublished draft and queues a fresh scrape if the card changed or retries failed.
+Its confirmation explicitly warns that saved draft odds, mappings and
+cancellation decisions will be discarded; it is not a way to save or reload edits.
+All administrative operations require an authenticated admin session.
+
+Discovery uses a database claim/lease and a unique preparation per completed
+event. A successful review draft is not fetched again by the cron. Failed
+attempts back off by six hours, then twelve hours; automatic work stops after
+three attempts. Each attempt uses at most two UFCalendar requests (upcoming
+list and selected card); approval uses one more provider request. Idle checks
+before the event completes or while a draft awaits approval make zero provider
+calls. This bounds import usage but is not an account-wide monthly API quota
+counter. A worker crash can consume an attempt; expired leases can recover,
+and three interrupted attempts require explicit admin retry.
+
+Validate imports and approvals only against the guarded local sandbox, with
+HTTP fixtures. Never enable this flag or run write-mode imports on a live
+database merely to test the feature.
+
 ## Automatic results: UFCalendar
 
 Set these **server-only** environment variables in the deployed application:
@@ -245,8 +355,8 @@ Authorization: Bearer <CRON_SECRET>
 ```
 
 Each enabled event has a `nextSyncAt`, initially its `startsAt`. Healthy polls
-schedule the next UTC six-minute boundary (minutes 00, 06, 12, and so on), not
-six minutes after request execution. This prevents ordinary execution delay
+schedule the next configured UTC polling boundary (twelve minutes by default),
+not a full interval after request execution. This prevents ordinary execution delay
 from making the next cron invocation skip a poll. The first run may occur up to
 six minutes after the database start, plus any scheduler delay. Manual syncs can
 occur between cron slots; failures and review warnings retain their backoff,
@@ -306,3 +416,111 @@ Validate provider coverage/latency against a real event before enabling automati
 writes. Rehearse on a staging database, including corrections, missing bouts,
 manual overrides and a scheduler interruption. Do not run live polling or data
 migrations against production merely to test the integration.
+
+### Provider cancellation reviews (November 9, 2026)
+
+Before deploying the admin sync cancellation review, apply additive migration
+`20261109010000_provider_bout_exclusions` using the normal backup-verified release
+process. It adds nullable `Event.providerBoutExclusions`; no existing results,
+picks or fighter records are rewritten. Do not deploy this code before migration.
+
+In **Preview mapping**, unmatched provider bouts display their current status.
+For a verified cancelled/withdrawn bout whose provider status is stale, enter a
+cancellation reason and source, then confirm mappings. This stores the admin,
+review time, provider event/bout IDs and corner IDs. Sync excludes reviewed bouts
+from missing-card checks and completion checks only while those identities still
+match and the bout has no result. Completed/no-contest bouts cannot be excluded.
+Bouts already labelled cancelled by the provider need no extra review. All active
+local bouts still require unique mappings; manual result ownership is unchanged.
+Run `npx tsx scripts/verify-provider-bout-exclusions.ts` for fixture-only safeguards.
+
+### Admin fighter details and withdrawals (November 9, 2026)
+
+Apply additive migration `20261109020000_admin_fighter_management` after the
+provider-bout-exclusions migration and before deploying the admin fighter editor.
+It adds `Fighter.profileUrl` and the append-only `FighterAdminChange` audit table.
+In `/admin`, expand **Fighters**, choose an event, bout and fighter, then edit
+fields manually or load a matching official UFC athlete profile for review.
+Profile import never saves automatically; missing imported fields preserve form
+values. Every save requires a reason/source and checks for stale edits.
+
+**Replace this fighter after a withdrawal** accepts a new name or the exact stored
+name of an existing fighter, profile fields, and both corners' American odds.
+Replacements require an upcoming active bout without protected/settled results,
+or a bout already recorded as cancelled. A late cancellation repair keeps picks
+closed and moves a completed event back to LOCKED until results settle. An unpublished draft without entries keeps its bout row, clears mapping,
+updates the review snapshot and increments its revision. A published event retains
+the original bout and all saved selections, records a protected cancellation and
+creates a separate active bout. Users can add the new Picks and edit Fantasy
+before the existing deadline. Result sync pauses until mappings are reviewed.
+No event is opened or published by this workflow. Verify the refreshed draft
+against the official/provider cards before approval.
+
+Fixture-only validation: `npx tsx scripts/verify-admin-fighters.ts` under the guarded
+local database environment; it refuses other database URLs.
+
+### Provider quota savings
+
+Result polling defaults to twelve-minute UTC boundaries. Set `UFCALENDAR_POLL_MINUTES` to an integer from 6 through 60 to adjust it; invalid values fall back to 12. Keep the existing six-minute external scheduler: invocations before an event is due only query the database. At 12 minutes, a six-hour event uses approximately 30 healthy result requests instead of 60, plus the existing final reconciliation and separate admin/import requests. Results can take up to roughly twelve minutes to appear. Error backoff, the eighteen-hour cutoff, manual-result protection and fresh approval checks remain in place. This reduces usage but does not enforce an account-wide monthly quota.
+
+### Idle cron database usage
+
+The existing six-minute scheduler stays in place. A persistent Next.js Data Cache
+schedule lets idle requests return before querying PostgreSQL. The schedule is
+read at most hourly while idle; a known event wakes polling at its scheduled
+start/due time. Idle next-event discovery and retry checks run in the first six
+minutes of each UTC hour (up to one hour of additional discovery latency).
+Admin sync configuration, manual sync and draft approval immediately expire the
+schedule, as does a dispatched result poll. Test events remain excluded. Cache
+eviction or a deployment can cause an additional database read; this is a usage
+reduction, not a hard compute quota. Direct database schedule edits may take an
+hour to be discovered. No scheduler replacement or schema migration is needed.
+This change does not restore an exhausted Neon allowance.
+
+### Detecting and recovering missed result sync
+
+The admin Automatic results panel warns when an enabled event's scheduled run
+is at least twenty minutes overdue, even if results were entered manually and
+the event is already marked completed. It respects retry backoff and the final
+twelve-hour reconciliation schedule. The panel refreshes health once a minute
+while visible for eligible events; it makes database reads only, never provider
+requests. This is an in-app warning, not an independent uptime monitor or an
+email notification. Disabled events and expired automatic windows require an
+admin review; the panel explains the recovery action.
+
+`Sync now` bypasses the eighteen-hour automatic cutoff while sync is enabled,
+but retains manual-result ownership, mapping checks, leases, scoring transactions
+and pick deadlines. If polling has paused/disabled itself, preview and review
+the current card, then confirm mappings to enable it before a supervised sync.
+Do not release manual results just to recover the scheduler.
+
+Cron responses include a request ID (`X-Request-Id` and JSON `requestId`). Search
+Vercel runtime logs for `service: results-cron` and that ID: phases distinguish
+arrival, failed authorization, missing configuration, due-event lookup, worker
+start/outcome and dispatch failures. Raw headers, credentials and exception
+messages are never logged. A schedule-cache error falls back to the due-event
+query. Worker failures and dispatch exceptions return HTTP 503; mapping warnings
+remain HTTP 200 with `state: needs-review` and retain existing bounded retries.
+
+For the existing cron-job.org job, verify the canonical production endpoint,
+six-minute schedule, enabled state, expiry, Authorization header and timeout.
+Retain job history/response bodies and configure failure/disable notifications
+to an already approved channel. Repeated failures can stop a scheduler; fix the
+underlying error before re-enabling it. Do not create a duplicate job. A request
+returning HTTP 200 with no outcomes is not proof that provider polling ran.
+
+Offline regression: `node --import tsx scripts/verify-results-cron.ts`.
+This uses no database or provider calls. Validate the real scheduler separately
+after an approved release; do not trigger production imports as a fixture test.
+
+### Manually adding a draft fight
+
+In the admin draft review, expand **Add a fight manually**. Enter both fighter
+names and any known profile fields, optional American odds, a supporting HTTPS
+source URL and a reason. Confirm the matchup and save. Unknown fields stay empty;
+unambiguous existing fighters are reused without overwriting their shared profiles.
+The action is admin-only, audited, revision checked and limited to unpublished,
+upcoming drafts without saved entries or protected results. It makes no provider
+requests and does not publish or enable sync. Existing approval checks still
+require fresh official-card and provider verification; manually entering a bout
+does not make an unlisted matchup eligible for publication.

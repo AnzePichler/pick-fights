@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { EVENTS_PER_PAGE, getPagination } from "@/lib/pagination";
 import Navbar from "@/components/Navbar";
+import headerStyles from "@/components/event-header.module.css";
 import {
   calculatePickPoints,
   getRarityMultiplier,
@@ -266,11 +267,10 @@ export default async function MyPicksPage({ searchParams }: PageProps) {
 
     const cachedScore = scoreByEventId.get(submission.event.id);
 
-    const total = cachedScore?.totalPicked ?? submission.choices.length;
+    const total = submission.choices.filter((choice) => choice.fight.result?.status !== "CANCELLED").length;
     const correct = cachedScore?.correct ?? liveCorrect;
     const points = cachedScore?.points ?? livePoints;
     const correctPercentage =
-      cachedScore?.correctPercentage ??
       (total === 0 ? 0 : Math.round((correct / total) * 1000) / 10);
 
     return {
@@ -291,13 +291,15 @@ export default async function MyPicksPage({ searchParams }: PageProps) {
 
       <main className="min-h-screen bg-zinc-100 p-6 text-black">
         <section className="mx-auto max-w-5xl">
-          <div className="mb-6 rounded-3xl bg-white p-6 shadow-sm">
-            <h1 className="text-4xl font-black tracking-tight">My Picks</h1>
-
-            <p className="mt-2 text-sm font-semibold text-neutral-500">
+          <header className={headerStyles.pageHeader}>
+            <div className={headerStyles.heading}>
+              <p className={`${headerStyles.eyebrow} ${headerStyles.historyEyebrow}`}>Your track record</p>
+              <h1 className={headerStyles.eventTitle}>Pick History</h1>
+            </div>
+            <p className="w-full text-sm font-semibold text-neutral-500">
               Your submitted picks across previous events.
             </p>
-          </div>
+          </header>
 
           {cards.length === 0 ? (
             <div className="rounded-3xl bg-white p-8 text-center shadow-sm">
@@ -640,7 +642,7 @@ function PickPointsBreakdown({
               : "bg-neutral-100 text-neutral-500"
           }`}
         >
-          ×{formatMultiplier(rarityMultiplier)}
+          {rarityMultiplier > 1 ? "+10 pts" : "No bonus"}
         </span>
       )}
 
@@ -729,11 +731,7 @@ function getRoundPredictionState({
   return pickedRound === resultRound ? "correct" : "wrong";
 }
 
-function formatMultiplier(multiplier: number) {
-  return Number.isInteger(multiplier)
-    ? multiplier.toFixed(0)
-    : multiplier.toFixed(2).replace(/0$/, "");
-}
+
 
 function formatPercentage(value: number) {
   return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);

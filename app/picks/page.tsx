@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import FightAccordion from "@/components/picks/FightAccordion";
 import Navbar from "@/components/Navbar";
+import mobileStyles from "@/components/picks/mobile-picks.module.css";
 import type { PickDraft } from "@/types/types";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +72,10 @@ export default async function PicksPage({ searchParams }: PageProps) {
         select: {
           id: true,
           order: true,
+          isTitleFight: true,
           weightClass: true,
+          fighterAOdds: true,
+          fighterBOdds: true,
           fighterA: {
             select: fighterSelect,
           },
@@ -245,48 +249,24 @@ export default async function PicksPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <Navbar />
+      <Navbar picksView={view} canViewOthers={picksAreLocked && canViewOthers} />
 
-      <main className="min-h-screen bg-zinc-100 p-6 text-black">
-        <section className="mx-auto max-w-5xl">
-          <div className="mb-6 rounded-3xl bg-white p-6 shadow-sm">
-            <h1 className="text-3xl font-black">{event.name}</h1>
-
-            {view === "others" ? (
-              <p className="mt-2 text-sm font-semibold text-neutral-500">
-                Everyone&apos;s submitted picks for this event.
-              </p>
-            ) : hasExistingSubmission &&
-              missingFightIds.length > 0 &&
-              !picksAreClosedByEvent ? (
-              <p className="mt-2 text-sm font-semibold text-orange-600">
-                The card changed. You have {missingFightIds.length} new{" "}
-                {missingFightIds.length === 1 ? "pick" : "picks"} to make.
-              </p>
-            ) : hasExistingSubmission &&
-              missingFightIds.length > 0 &&
-              picksAreClosedByEvent ? (
-              <p className="mt-2 text-sm font-semibold text-neutral-500">
-                The card changed, but picks are now closed for this event.
-              </p>
-            ) : existingSubmission ? (
-              <p className="mt-2 text-sm font-semibold text-neutral-500">
-                Your picks are submitted and locked. You can still open each
-                fight to view the details.
-              </p>
-            ) : picksAreLocked ? (
-              <p className="mt-2 text-sm font-semibold text-neutral-500">
-                Picks are closed for this event.
-              </p>
-            ) : (
-              <p className="mt-2 text-sm font-semibold text-neutral-500">
-                Pick one fighter for every fight. Once submitted, picks are
-                locked.
-              </p>
-            )}
-          </div>
-
+      <main data-picks-page tabIndex={-1} className={`${mobileStyles.page} min-h-screen bg-zinc-100 p-6 text-black`}>
+        <section className="mx-auto max-w-5xl pt-6 md:pt-12">
           <FightAccordion
+            // Reset drafts only when their identity or authoritative selections change.
+            // Result-only refreshes must preserve unfinished local choices.
+            key={JSON.stringify([
+              session.user.id,
+              event.id,
+              event.fights.map((fight) => [
+                fight.id,
+                fight.fighterA.id,
+                fight.fighterB.id,
+                fight.isTitleFight,
+                activeInitialPicks[fight.id] ?? null,
+              ]),
+            ])}
             eventId={event.id}
             fights={event.fights}
             initialPicks={activeInitialPicks}

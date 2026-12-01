@@ -1,11 +1,17 @@
+"use client";
+
+import type { CSSProperties, ReactNode } from "react";
 import FighterSide from "./FighterSide";
 import type { PicksFight } from "./types";
+import styles from "./interactions.module.css";
 
 type Props = {
   fight: PicksFight;
   selectedFighterId: string | undefined;
   onSelectFighter: (fightId: string, fighterId: string) => void;
   isLocked?: boolean;
+  children?: ReactNode;
+  belowRecord?: { fighterA: ReactNode; fighterB: ReactNode };
 };
 
 export default function FightCard({
@@ -13,6 +19,8 @@ export default function FightCard({
   selectedFighterId,
   onSelectFighter,
   isLocked = false,
+  children,
+  belowRecord,
 }: Props) {
   const fighterASelected = selectedFighterId === fight.fighterA.id;
   const fighterBSelected = selectedFighterId === fight.fighterB.id;
@@ -50,11 +58,11 @@ export default function FightCard({
   const selectedHighlightClass = selectedPickIsCorrect
     ? `${selectedSideGradient} from-[#2ca778] via-transparent to-transparent`
     : selectedPickIsWrong
-      ? `${selectedSideGradient} from-[#f84c55] via-transparent to-transparent`
+      ? `${selectedSideGradient} from-[#EF233C] via-transparent to-transparent`
       : selectedPickIsDrawLike
         ? `${selectedSideGradient} from-neutral-500 via-transparent to-transparent`
         : selectedFighterId
-          ? `${selectedSideGradient} from-[#2b7fff] via-transparent to-transparent`
+          ? `${selectedSideGradient} ${fighterASelected ? "from-[#EF233C]" : "from-[#2b7fff]"} via-transparent to-transparent`
           : "";
 
   const selectedIconSrc = selectedPickIsCorrect
@@ -79,18 +87,39 @@ export default function FightCard({
   const fighterBWins = getTotalWins(fight.fighterB.record);
 
   return (
-    <div className="relative">
+    <div className="relative" style={{ "--pick-color": fighterASelected ? "#EF233C" : "#2b7fff" } as CSSProperties}>
       {selectedFighterId && (
         <>
           <div
-            className={`pointer-events-none absolute -inset-1.5 rounded-[1.8rem] md:-inset-1.5 md:rounded-[2.2rem] ${selectedHighlightClass}`}
+            key={`highlight-${selectedFighterId}`}
+            data-fighter-highlight
+            className={`${styles.selection} pointer-events-none absolute -inset-[9px] rounded-[calc(1rem+9px)] md:-inset-[9px] md:rounded-[calc(1.25rem+9px)] ${selectedHighlightClass}`}
           />
 
-          {selectedIconSrc && (
+          {selectedPickIsWrong ? (
+            <svg
+              key={`icon-${selectedFighterId}-wrong`}
+              role="img"
+              aria-label="Wrong pick"
+              viewBox="0 0 26 26"
+              className={`${styles.selectionIcon} pointer-events-none absolute top-5 z-30 h-5 w-5 -translate-y-1/2 md:top-6 md:h-6 md:w-6 ${
+                fighterASelected ? "left-2 md:left-3" : "right-2 md:right-3"
+              }`}
+            >
+              <circle cx="13" cy="13" r="13" fill="#EF233C" />
+              <path d="M8.5 17.5L17.5 8.5M17.5 17.5L8.5 8.5" stroke="white" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+          ) : !fightHasResult && fighterASelected ? (
+            <svg role="img" aria-label="Selected" viewBox="0 0 26 26" className={`${styles.selectionIcon} pointer-events-none absolute top-5 left-2 z-30 h-5 w-5 -translate-y-1/2 md:top-6 md:left-3 md:h-6 md:w-6`}>
+              <circle cx="13" cy="13" r="13" fill="#EF233C" />
+              <path d="m7 13 4 4 8-8" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : selectedIconSrc && (
             <img
+              key={`icon-${selectedFighterId}-${selectedIconSrc}`}
               src={selectedIconSrc}
               alt={selectedIconAlt}
-              className={`pointer-events-none absolute top-5 z-30 h-5 w-5 -translate-y-1/2 md:top-6 md:h-6 md:w-6 ${
+              className={`${styles.selectionIcon} pointer-events-none absolute top-5 z-30 h-5 w-5 -translate-y-1/2 md:top-6 md:h-6 md:w-6 ${
                 fighterASelected ? "left-2 md:left-3" : "right-2 md:right-3"
               }`}
             />
@@ -98,96 +127,122 @@ export default function FightCard({
         </>
       )}
 
-      <details className="relative overflow-hidden rounded-[1.5rem] bg-white shadow-sm transition md:rounded-[1.85rem]">
-        <summary className="relative cursor-pointer list-none px-3 py-4 md:px-5 md:py-5">
-          <div className="pointer-events-none absolute left-1/2 top-3 z-20 w-[150px] -translate-x-1/2 text-center md:top-4 md:w-[220px]">
-            {fight.weightClass && (
-              <div className="mb-1 truncate capitalize text-[9px] font-semibold tracking-[0.05em] text-[#BDBDBD] md:mb-2 md:text-sm">
-                {formatWeightClass(fight.weightClass)}
+      <div data-fighter-card className={`${styles.card} relative overflow-hidden rounded-[1rem] bg-white shadow-sm md:rounded-[1.25rem]`}>
+        <details>
+          <summary data-fighter-summary className="relative cursor-pointer list-none px-3 py-4 md:px-5 md:py-5">
+            <div data-fight-heading className="pointer-events-none absolute left-1/2 top-3 z-20 w-[150px] -translate-x-1/2 text-center md:top-4 md:w-[220px]">
+              {fight.weightClass && (
+                <div className="mb-1 truncate capitalize text-[10px] font-semibold tracking-[0.05em] text-[#BDBDBD] md:mb-2 md:text-xs">
+                  {formatWeightClass(fight.weightClass)}
+                </div>
+              )}
+              <div className="mt-16 text-xs font-bold text-[#BDBDBD] md:text-sm">VS</div>
+
+            </div>
+
+            <div data-fighter-grid className="grid grid-cols-2 items-center gap-8 md:gap-20">
+              <div className="min-w-0">
+                <FighterSide
+                  fighter={fight.fighterA}
+                  odds={fight.fighterAOdds}
+                  belowRecord={belowRecord?.fighterA}
+                  align="left"
+                  onSelect={() => onSelectFighter(fight.id, fight.fighterA.id)}
+                  isLocked={isLocked}
+                  isSelected={fighterASelected}
+                />
               </div>
-            )}
 
-            <div className="mt-16 text-xs font-black text-[#BDBDBD] md:text-sm">
-              VS
+              <div className="min-w-0">
+                <FighterSide
+                  fighter={fight.fighterB}
+                  odds={fight.fighterBOdds}
+                  belowRecord={belowRecord?.fighterB}
+                  align="right"
+                  onSelect={() => onSelectFighter(fight.id, fight.fighterB.id)}
+                  isLocked={isLocked}
+                  isSelected={fighterBSelected}
+                />
+              </div>
             </div>
-          </div>
+          </summary>
 
-          <div className="grid grid-cols-2 items-center gap-8 md:gap-20">
-            <div className="min-w-0">
-              <FighterSide
-                fighter={fight.fighterA}
-                align="left"
-                onSelect={() => onSelectFighter(fight.id, fight.fighterA.id)}
-                isLocked={isLocked}
-              />
-            </div>
-
-            <div className="min-w-0">
-              <FighterSide
-                fighter={fight.fighterB}
-                align="right"
-                onSelect={() => onSelectFighter(fight.id, fight.fighterB.id)}
-                isLocked={isLocked}
-              />
-            </div>
-          </div>
-        </summary>
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={(event) => {
-            event.currentTarget.closest("details")?.removeAttribute("open");
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
+          <div
+            data-fight-stats-container className={`${styles.stats} cursor-pointer px-3 pb-4 md:px-8 md:pb-8`}
+          >
+            <div data-fight-stats-surface className={`${styles.statsSurface} rounded-2xl px-3 py-4 md:rounded-3xl md:px-8 md:py-6`}>
+              <div data-mobile-fight-stats className={styles.mobileStats}>
+                {([
+                  ["KO", fight.fighterA.winsByKo, fight.fighterB.winsByKo],
+                  ["SUB", fight.fighterA.winsBySub, fight.fighterB.winsBySub],
+                  ["DEC", fight.fighterA.winsByDec, fight.fighterB.winsByDec],
+                ] as const).map(([label, a, b]) => {
+                  const left = getWinPercent(a, fighterAWins);
+                  const right = getWinPercent(b, fighterBWins);
+                  return <div key={label} data-mobile-method-row>
+                    <div role="img" aria-label={`${fight.fighterA.name}, ${label}: ${left == null ? "unavailable" : `${left}%`}`}>
+                      <OutsideToCenterBar percent={left} side="left" />
+                    </div>
+                    <span>{label}</span>
+                    <div role="img" aria-label={`${fight.fighterB.name}, ${label}: ${right == null ? "unavailable" : `${right}%`}`}>
+                      <OutsideToCenterBar percent={right} side="right" />
+                    </div>
+                  </div>;
+                })}
+              </div>
+              <div data-fight-stats             role="button"
+            tabIndex={0}
+            onClick={(event) => {
               event.currentTarget.closest("details")?.removeAttribute("open");
-            }
-          }}
-          className="cursor-pointer px-3 pb-4 md:px-8 md:pb-8"
-        >
-          <div className="rounded-2xl bg-white/70 px-3 py-4 md:rounded-3xl md:px-8 md:py-7">
-            <div className="grid grid-cols-[minmax(70px,1fr)_minmax(110px,1.2fr)_minmax(70px,1fr)] items-center gap-2 md:grid-cols-[1fr_minmax(260px,340px)_1fr] md:gap-10">
-              <MethodStatsBlock
-                side="left"
-                totalWins={fighterAWins}
-                koWins={fight.fighterA.winsByKo}
-                subWins={fight.fighterA.winsBySub}
-                decWins={fight.fighterA.winsByDec}
-              />
-
-              <div className="space-y-3 md:space-y-6">
-                <ComparisonRow
-                  left={fight.fighterA.age}
-                  label="Age"
-                  right={fight.fighterB.age}
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.currentTarget.closest("details")?.removeAttribute("open");
+              }
+            }}
+ className="grid grid-cols-[minmax(70px,1fr)_minmax(110px,1.2fr)_minmax(70px,1fr)] items-center gap-2 md:grid-cols-[1fr_minmax(260px,340px)_1fr] md:gap-6">
+                <MethodStatsBlock
+                  side="left"
+                  totalWins={fighterAWins}
+                  koWins={fight.fighterA.winsByKo}
+                  subWins={fight.fighterA.winsBySub}
+                  decWins={fight.fighterA.winsByDec}
                 />
 
-                <ComparisonRow
-                  left={formatFeetInches(fight.fighterA.height)}
-                  label="Height"
-                  right={formatFeetInches(fight.fighterB.height)}
-                />
+                <div className="space-y-2">
+                  <ComparisonRow
+                    left={fight.fighterA.age}
+                    label="Age"
+                    right={fight.fighterB.age}
+                  />
 
-                <ComparisonRow
-                  left={formatInches(fight.fighterA.reach)}
-                  label="Reach"
-                  right={formatInches(fight.fighterB.reach)}
+                  <ComparisonRow
+                    left={formatFeetInches(fight.fighterA.height)}
+                    label="Height"
+                    right={formatFeetInches(fight.fighterB.height)}
+                  />
+
+                  <ComparisonRow
+                    left={formatInches(fight.fighterA.reach)}
+                    label="Reach"
+                    right={formatInches(fight.fighterB.reach)}
+                  />
+                </div>
+
+                <MethodStatsBlock
+                  side="right"
+                  totalWins={fighterBWins}
+                  koWins={fight.fighterB.winsByKo}
+                  subWins={fight.fighterB.winsBySub}
+                  decWins={fight.fighterB.winsByDec}
                 />
               </div>
-
-              <MethodStatsBlock
-                side="right"
-                totalWins={fighterBWins}
-                koWins={fight.fighterB.winsByKo}
-                subWins={fight.fighterB.winsBySub}
-                decWins={fight.fighterB.winsByDec}
-              />
             </div>
           </div>
-        </div>
-      </details>
+        </details>
+      {children}
+      </div>
     </div>
   );
 }
@@ -206,7 +261,7 @@ function MethodStatsBlock({
   decWins: number | null | undefined;
 }) {
   return (
-    <div className="space-y-3 md:space-y-6">
+    <div className="space-y-2">
       <MethodRow
         side={side}
         label="KO"
@@ -240,11 +295,11 @@ function MethodRow({
   if (side === "left") {
     return (
       <div className="grid grid-cols-[22px_32px_minmax(28px,1fr)] items-center gap-1.5 md:grid-cols-[36px_54px_1fr] md:gap-3">
-        <span className="text-left text-[10px] font-bold text-neutral-500 md:text-base">
+        <span className="text-center text-[10px] font-bold text-neutral-500 md:text-base">
           {label}
         </span>
 
-        <span className="text-right text-xs font-semibold text-[#2ca778] md:text-lg">
+        <span className="text-center text-xs font-semibold text-[#2ca778] md:text-lg">
           {percent === null ? "—" : `${percent}%`}
         </span>
 
@@ -257,11 +312,11 @@ function MethodRow({
     <div className="grid grid-cols-[minmax(28px,1fr)_32px_22px] items-center gap-1.5 md:grid-cols-[1fr_54px_36px] md:gap-3">
       <OutsideToCenterBar percent={percent} side="right" />
 
-      <span className="text-left text-xs font-semibold text-[#2ca778] md:text-lg">
+      <span className="text-center text-xs font-semibold text-[#2ca778] md:text-lg">
         {percent === null ? "—" : `${percent}%`}
       </span>
 
-      <span className="text-right text-[10px] font-bold text-neutral-500 md:text-base">
+      <span className="text-center text-[10px] font-bold text-neutral-500 md:text-base">
         {label}
       </span>
     </div>
@@ -280,7 +335,8 @@ function OutsideToCenterBar({
   return (
     <div className="h-2.5 w-full overflow-hidden rounded-sm bg-neutral-100 md:h-4">
       <div
-        className={`h-full bg-[#2ca778] ${
+        data-side={side}
+        className={`${styles.statBar} h-full bg-[#2ca778] ${
           side === "left" ? "mr-auto" : "ml-auto"
         }`}
         style={{
@@ -302,7 +358,7 @@ function ComparisonRow({
 }) {
   return (
     <div className="grid grid-cols-[1fr_46px_1fr] items-center gap-2 md:grid-cols-[1fr_82px_1fr] md:gap-5">
-      <div className="text-right text-xs font-semibold text-neutral-700 md:text-xl">
+      <div className="text-center text-xs font-semibold text-neutral-700 md:text-xl">
         {displayValue(left)}
       </div>
 
@@ -310,7 +366,7 @@ function ComparisonRow({
         {label}
       </div>
 
-      <div className="text-left text-xs font-semibold text-neutral-700 md:text-xl">
+      <div className="text-center text-xs font-semibold text-neutral-700 md:text-xl">
         {displayValue(right)}
       </div>
     </div>

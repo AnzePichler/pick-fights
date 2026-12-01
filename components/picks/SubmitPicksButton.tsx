@@ -16,38 +16,29 @@ export default function SubmitPicksButton({
   isLocked = false,
   onSubmit,
 }: Props) {
-  const pickPercentage =
-    totalFights === 0 ? 0 : Math.round((pickedCount / totalFights) * 100);
-
   const label = isSubmitting
     ? "Submitting..."
     : isLocked
-      ? "Picks Locked"
-      : disabled
-        ? `Make Picks ${pickedCount}/${totalFights}`
-        : "Submit Picks";
+      ? "Picks locked"
+      : "Submit picks";
 
   return (
-    <div className="fixed bottom-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-8 md:w-54">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onSubmit}
-        className={`relative w-full overflow-hidden rounded-2xl px-6 py-4 text-center font-bold shadow-lg transition ${
-          disabled
-            ? "cursor-not-allowed text-white"
-            : "cursor-pointer text-white"
-        }`}
-      >
-        <div className="absolute inset-0 bg-neutral-400" />
-
-        <div
-          className="absolute inset-y-0 left-0 bg-blue-500 transition-all duration-300"
-          style={{ width: `${pickPercentage}%` }}
-        />
-
-        <span className="relative z-10">{label}</span>
-      </button>
+    <div data-picks-submit className="fixed inset-x-0 bottom-0 z-50 border-t border-neutral-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+        <p role="status" className="text-sm font-semibold text-neutral-700">
+          {pickedCount} of {totalFights} picked
+        </p>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-busy={isSubmitting}
+          onClick={onSubmit}
+          className="pf-action inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-500 px-6 py-3 font-bold text-white enabled:cursor-pointer enabled:hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+        >
+          {isSubmitting && <span aria-hidden="true" className="pf-spinner" />}
+          {label}
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "Fight" ADD COLUMN "isTitleFight" BOOLEAN NOT NULL DEFAULT false;

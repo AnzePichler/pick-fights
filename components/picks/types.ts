@@ -20,7 +20,10 @@ export type PicksFighter = {
 export type PicksFight = {
   id: string;
   order: number;
+  isTitleFight?: boolean;
   weightClass: string | null;
+  fighterAOdds?: number | null;
+  fighterBOdds?: number | null;
   fighterA: PicksFighter;
   fighterB: PicksFighter;
   result: {

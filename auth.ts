@@ -15,7 +15,7 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth: authenticatedSession, signIn, signOut } = NextAuth({
   session: {
     strategy: "jwt",
   },
@@ -108,3 +108,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+// Only the guarded disposable sandbox may use the seeded demo identity.
+export async function auth() {
+  if (
+    process.env.NODE_ENV === "development" &&
+    process.env.PICKFIGHTS_LOCAL_SANDBOX === "1" &&
+    process.env.DATABASE_URL === "postgresql://pickfights_local@127.0.0.1:55439/pickfights_fantasy_local"
+  ) {
+    const user = await prisma.user.findUnique({ where: { email: "demo@pickfights.local" } });
+    if (!user) throw new Error("Local demo user is missing. Initialize the local sandbox first.");
+    return {
+      user: { id: user.id, email: user.email, name: user.displayName || user.username, username: user.username, role: user.role, image: user.imageUrl },
+      expires: new Date(Date.now() + 86400000).toISOString(),
+    };
+  }
+  return authenticatedSession();
+}

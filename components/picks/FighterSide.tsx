@@ -1,25 +1,37 @@
+import Image from "next/image";
+import { countryFlagSource } from "@/lib/country-flags";
+import type { ReactNode } from "react";
 import type { PicksFighter } from "./types";
+import styles from "./interactions.module.css";
 
 type Props = {
   fighter: PicksFighter;
+  odds?: number | null;
+  belowRecord?: ReactNode;
   align: "left" | "right";
   onSelect: () => void;
   isLocked?: boolean;
+  isSelected?: boolean;
 };
 
 export default function FighterSide({
   fighter,
+  odds,
+  belowRecord,
   align,
   onSelect,
   isLocked = false,
+  isSelected = false,
 }: Props) {
   const isRight = align === "right";
   const rankLabel = getRankLabel(fighter);
 
   return (
     <button
+      data-fighter-side={align}
       type="button"
       aria-disabled={isLocked}
+      aria-pressed={isSelected}
       onClick={(event) => {
         if (isLocked) {
           return;
@@ -28,7 +40,7 @@ export default function FighterSide({
         event.preventDefault();
         onSelect();
       }}
-      className={`w-full rounded-2xl p-1.5 transition md:p-3 ${
+      className={`${styles.fighter} w-full rounded-2xl p-1.5 md:p-3 ${
         isLocked ? "cursor-default" : "cursor-pointer"
       } ${isRight ? "text-center md:text-right" : "text-center md:text-left"}`}
     >
@@ -37,17 +49,11 @@ export default function FighterSide({
           isRight ? "md:justify-end" : ""
         }`}
       >
-        {!isRight && <FighterImage fighter={fighter} />}
-
-        {isRight && (
-          <div className="md:hidden">
-            <FighterImage fighter={fighter} />
-          </div>
-        )}
+        <FighterImage fighter={fighter} align={align} />
 
         <div className="min-w-0">
           {rankLabel && (
-            <p
+            <p data-fighter-rank
               className={`inline-flex items-center px-1 text-xs font-black md:text-md ${
                 rankLabel === "C"
                   ? "mb-0.5 bg-[#ba922d] text-white"
@@ -58,11 +64,11 @@ export default function FighterSide({
             </p>
           )}
 
-          <h2 className="truncate text-sm font-bold leading-tight text-neutral-800 sm:text-base md:text-2xl">
+          <h2 data-fighter-name className="truncate text-sm font-bold leading-tight text-neutral-800 sm:text-base md:text-2xl">
             {fighter.name}
           </h2>
 
-          <div
+          <div data-fighter-record
             className={`mt-1 flex flex-wrap items-center justify-center gap-1 text-xs font-[510] text-neutral-500 md:gap-2 md:text-base ${
               isRight ? "md:justify-end" : "md:justify-start"
             }`}
@@ -76,6 +82,7 @@ export default function FighterSide({
             )}
 
             <span>{fighter.record || "Record unavailable"}</span>
+            {rankLabel === "C" && <span data-mobile-champion className={styles.mobileChampion} aria-label="Champion">C</span>}
 
             {isRight && (
               <span className="hidden md:inline-flex">
@@ -83,24 +90,27 @@ export default function FighterSide({
               </span>
             )}
           </div>
+          {odds != null && <p data-fighter-odds aria-label={`Odds ${odds > 0 ? "+" : ""}${odds}`} className="mt-1.5 text-base font-bold tabular-nums text-neutral-800">{odds > 0 ? "+" : ""}{odds}</p>}
+          {belowRecord}
         </div>
 
-        {isRight && (
-          <div className="hidden md:block">
-            <FighterImage fighter={fighter} />
-          </div>
-        )}
       </div>
     </button>
   );
 }
 
-function FighterImage({ fighter }: { fighter: PicksFighter }) {
+function FighterImage({ fighter, align }: { fighter: PicksFighter; align: "left" | "right" }) {
   return (
-    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-24 md:h-36 md:w-36">
-      <img
+    <div data-fighter-portrait className={`${styles.portrait} ${align === "right" ? "md:order-last" : ""} h-20 w-20 shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-24 md:h-36 md:w-36`}>
+      <Image
+        width={144}
+        height={144}
+        sizes="(min-width: 768px) 144px, 128px"
+        unoptimized={Boolean(fighter.imageUrl && !fighter.imageUrl.startsWith("https://ufc.com/images/") && !fighter.imageUrl.startsWith("https://www.ufc.com/images/"))}
         src={fighter.imageUrl || "/fighter-placeholder.png"}
         alt={fighter.name}
+        loading="lazy"
+        decoding="async"
         className="h-full w-full object-cover object-top"
       />
     </div>
@@ -108,15 +118,20 @@ function FighterImage({ fighter }: { fighter: PicksFighter }) {
 }
 
 function CountryFlag({ fighter }: { fighter: PicksFighter }) {
-  if (!fighter.countryFlagUrl) return null;
+  const flagSource = countryFlagSource(fighter.countryFlagUrl, fighter.country);
+  if (!flagSource) return null;
 
   return (
-    <span className="inline-flex h-4 w-6 shrink-0 overflow-hidden md:h-5 md:w-7">
+    <span className="inline-flex h-[18px] w-6 shrink-0 overflow-hidden md:h-[21px] md:w-7">
       <img
-        src={fighter.countryFlagUrl}
+        src={flagSource}
         alt={fighter.country || "Country flag"}
         title={fighter.country || undefined}
-        className="h-full w-full object-cover"
+        width={28}
+        height={21}
+        loading="lazy"
+        decoding="async"
+        className="h-full w-full object-contain"
       />
     </span>
   );

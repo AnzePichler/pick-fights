@@ -1,0 +1,88 @@
+.page { min-height: 100%; flex: 1; background: #f7f8fa; color: #202125; font-family: var(--font-geist-sans), Arial, sans-serif; padding: 0 24px 60px; }
+.shell { max-width: 740px; margin: auto; }
+.navigation { display: flex; justify-content: space-between; align-items: center; padding: 30px 0; border-bottom: 1px solid #e5e7eb; }
+.brand { color: #202125; font-size: 23px; font-weight: 850; letter-spacing: -1.2px; text-decoration: none; }
+.brand > span:first-child { font-weight: 500; }
+.brandDot { color: #2b7fff; }
+.localBadge { color: #687283; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; border: 1px solid #dce1e8; padding: 7px 10px; border-radius: 5px; }
+.introduction { margin: 42px 0 25px; }
+.eyebrow { color: #2b7fff; font-size: 10px; letter-spacing: 2px; font-weight: 800; margin: 0 0 12px; }
+.introduction h1 { font-size: clamp(30px, 5vw, 40px); line-height: 1.1; font-weight: 750; letter-spacing: -1.7px; margin: 0 0 12px; }
+.introduction > p:last-child { color: #737985; font-size: 13px; margin: 0; }
+.card { background: white; border: 1px solid #e5e7eb; border-radius: 20px; box-shadow: 0 8px 32px #17213d06; overflow: hidden; }
+.fighterHeader { padding: 28px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #edf0f3; }
+.avatar { width: 72px; height: 78px; border-radius: 13px; background: #edf3ff; color: #2b7fff; display: grid; place-items: center; font-size: 27px; font-weight: 800; letter-spacing: -1.5px; flex-shrink: 0; }
+.identity { min-width: 0; }
+.nickname { color: #8a909a; font-size: 9px; font-weight: 750; letter-spacing: 1.8px; margin: 0 0 5px; }
+.identity h2 { font-size: 27px; font-weight: 750; letter-spacing: -1.1px; line-height: 1.2; margin: 0 0 7px; }
+.country { color: #838994; font-size: 11px; margin: 0; }
+.country span { padding: 0 5px; }
+.record { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 5px; white-space: nowrap; }
+.record > strong { font-size: 25px; font-weight: 750; letter-spacing: -1px; }
+.record strong span { color: #c1c6cf; padding: 0 3px; }
+.record > span { color: #979da7; font-size: 9px; letter-spacing: 1px; }
+.formSection { padding: 25px 28px 8px; }
+.sectionHeading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sectionHeading h3 { font-size: 14px; font-weight: 750; margin: 0; letter-spacing: -.2px; }
+.sectionHeading > span { color: #9299a4; font-size: 10px; }
+.formSummary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 17px 0 13px; }
+.formBadges { display: flex; gap: 6px; }
+.formBadge { display: grid; place-items: center; width: 34px; height: 32px; border-radius: 6px; font-weight: 800; font-size: 12px; }
+.win { color: #148451; background: #eaf7ef; }
+.loss { color: #c45555; background: #fceeee; }
+.neutral { color: #64748b; background: #f1f5f9; }
+.formRecord { color: #777f8c; font-size: 11px; }
+.formRecord span { color: #d1d5db; padding: 0 5px; }
+.history { padding: 0; margin: 0; list-style: none; }
+.history li { display: flex; align-items: center; gap: 12px; min-height: 66px; border-top: 1px solid #f0f2f5; }
+.resultLabel { width: 40px; padding: 6px 0; text-align: center; border-radius: 5px; font-size: 9px; font-weight: 800; flex-shrink: 0; }
+.opponent, .fightMeta { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.opponent strong { font-size: 12px; font-weight: 650; }
+.opponent > span { font-size: 9px; color: #9299a4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fightMeta { margin-left: auto; text-align: right; flex-shrink: 0; }
+.fightMeta strong { font-size: 10px; font-weight: 550; color: #606a78; }
+.fightMeta time { font-size: 9px; color: #a0a6af; }
+.lossSection { padding: 25px 28px 28px; border-top: 1px solid #edf0f3; }
+.stackedBar { margin: 20px 0; display: flex; height: 9px; gap: 3px; border-radius: 5px; overflow: hidden; }
+.stackedBar > span { min-width: 1px; }
+.knockout { background: #e58d78; }
+.submission { background: #d8b86b; }
+.decision { background: #597db4; }
+.other { background: #939ba9; }
+.lossGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; }
+.lossGrid > div + div { border-left: 1px solid #edf0f3; padding-left: 22px; }
+.methodLabel { display: flex; align-items: center; gap: 6px; color: #707988; font-size: 10px; }
+.methodLabel i { display: block; width: 6px; height: 6px; border-radius: 50%; }
+.lossGrid strong { display: block; font-size: 29px; font-weight: 650; letter-spacing: -1.3px; margin-top: 7px; line-height: 1.2; }
+.lossGrid strong > span { font-size: 15px; font-weight: 450; color: #a0a6af; margin-left: 2px; }
+.lossGrid p { font-size: 10px; color: #a0a6af; margin: 5px 0 0; }
+.cardFooter { padding: 13px 28px; border-top: 1px solid #edf0f3; background: #fcfcfd; display: flex; align-items: center; gap: 6px; font-size: 9px; color: #969eaa; }
+.sourceDot { width: 5px; height: 5px; background: #8499b9; border-radius: 50%; }
+.footerDate { margin-left: auto; }
+.provenance { margin: 18px 3px 0; color: #8a929f; font-size: 11px; line-height: 1.7; }
+.provenance summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; padding: 4px 0; }
+.provenance summary::-webkit-details-marker { display: none; }
+.provenance summary > span { font-size: 16px; }
+.provenance a { color: #2b7fff; text-decoration: underline; }
+.provenance summary:focus-visible, .brand:focus-visible { outline: 2px solid #2b7fff; outline-offset: 5px; }
+@media (max-width: 540px) {
+  .page { padding: 0 14px 36px; }
+  .navigation { padding: 22px 0; }
+  .introduction { margin-top: 30px; }
+  .fighterHeader { padding: 20px; gap: 11px; flex-wrap: wrap; }
+  .avatar { width: 52px; height: 62px; font-size: 22px; }
+  .identity h2 { font-size: 22px; }
+  .country { font-size: 9px; }
+  .record > strong { font-size: 20px; }
+  .formSection { padding: 21px 20px 6px; }
+  .lossSection { padding: 23px 20px; }
+  .history li { gap: 9px; }
+  .opponent > span { max-width: 145px; font-size: 8px; }
+  .opponent strong { font-size: 11px; }
+  .fightMeta strong { font-size: 9px; }
+  .fightMeta time { font-size: 8px; }
+  .lossGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lossGrid > div + div { padding-left: 12px; }
+  .lossGrid strong { font-size: 25px; }
+  .cardFooter { padding: 13px 20px; font-size: 8px; }
+}

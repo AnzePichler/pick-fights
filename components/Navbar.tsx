@@ -1,18 +1,20 @@
 // components/Navbar.tsx
 import { signOut } from "@/auth";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import ThemeToggle from "./ThemeToggle";
+import SidebarLinks from "./SidebarLinks";
+import "./sidebar.css";
 import Link from "next/link";
 import LiveResultsRefresh from "./LiveResultsRefresh";
 
-export default async function Navbar() {
+export default async function Navbar({ picksView, canViewOthers = false }: { picksView?: "mine" | "others"; canViewOthers?: boolean } = {}) {
   const session = await auth();
 
   const shownName = session?.user?.name || session?.user?.username || "Account";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white backdrop-blur">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+    <header className="pf-sidebar">
+      <nav className="pf-sidebar-inner" aria-label="Main navigation">
         <Link
           href="/picks"
           className="text-2xl font-black italic tracking-tight text-neutral-800"
@@ -20,55 +22,15 @@ export default async function Navbar() {
           Pick Fights
         </Link>
 
-        <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 md:flex">
-          <Link
-            href="/picks"
-            className="text-md font-[1000] text-neutral-700 transition hover:text-neutral-800"
-          >
-            Picks
-          </Link>
+        <SidebarLinks admin={session?.user?.role === "ADMIN"} picksView={picksView} canViewOthers={canViewOthers} />
 
-          <Link href="/fantasy" className="text-md font-semibold text-gray-700 transition hover:text-neutral-800">
-            Fantasy
-          </Link>
-
-          <Link
-            href="/events"
-            className="text-md font-semibold text-gray-700 transition hover:text-neutral-800"
-          >
-            Events
-          </Link>
-
-          <Link
-            href="/my-picks"
-            className="text-md font-semibold text-gray-700 transition hover:text-neutral-800"
-          >
-            Pick history
-          </Link>
-
-          <Link
-            href="/leaderboard"
-            className="text-md font-semibold text-gray-700 transition hover:text-neutral-800"
-          >
-            Gig leaderboard
-          </Link>
-
-          {session?.user?.role === "ADMIN" && (
-            <Link
-              href="/admin"
-              className="text-md font-semibold text-gray-700 transition hover:text-neutral-800"
-            >
-              Admin
-            </Link>
-          )}
-        </div>
-
-        <div className="flex items-center gap-4">
+        <div className="pf-sidebar-account">
+          <ThemeToggle />
           {session?.user ? (
             <>
               <Link
                 href="/account"
-                className="flex items-center gap-2 rounded-xl bg-neutral-100 px-3 py-1.5 transition hover:bg-neutral-200"
+                className="pf-action flex items-center gap-2 rounded-xl bg-neutral-100 px-3 py-1.5 hover:bg-neutral-200"
               >
                 <Avatar imageUrl={null} name={shownName} />
 
@@ -88,9 +50,12 @@ export default async function Navbar() {
               >
                 <button
                   type="submit"
-                  className="rounded-xl bg-neutral-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-neutral-700"
+                  aria-label="Log out"
+                  title="Log out"
+                  className="pf-action rounded-xl bg-neutral-900 px-5 py-3 text-sm font-bold text-white hover:bg-neutral-700"
                 >
-                  Log out
+                  <svg className="pf-logout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M14 8l4 4-4 4 M8 12h13" /></svg>
+                  <span className="pf-logout-label">Log out</span>
                 </button>
               </form>
             </>
@@ -105,7 +70,7 @@ export default async function Navbar() {
 
               <Link
                 href="/signup"
-                className="rounded-xl bg-[#2b7fff] px-4 py-2 text-sm font-bold text-white transition hover:bg-blue-700"
+                className="pf-action rounded-xl bg-[#2b7fff] px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"
               >
                 Sign up
               </Link>
@@ -114,43 +79,6 @@ export default async function Navbar() {
         </div>
       </nav>
 
-      {session?.user && (
-        <div className="border-t border-gray-100 bg-white px-4 py-2 md:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-5 gap-2">
-            <Link
-              href="/picks"
-              className="rounded-xl bg-neutral-100 px-3 py-2 text-center text-sm font-black text-neutral-700 transition hover:bg-neutral-200"
-            >
-              Picks
-            </Link>
-
-            <Link href="/fantasy" className="rounded-xl bg-neutral-100 px-3 py-2 text-center text-sm font-black text-neutral-700 transition hover:bg-neutral-200">
-              Fantasy
-            </Link>
-
-            <Link
-              href="/events"
-              className="rounded-xl bg-neutral-100 px-3 py-2 text-center text-sm font-black text-neutral-700 transition hover:bg-neutral-200"
-            >
-              Events
-            </Link>
-
-            <Link
-              href="/my-picks"
-              className="rounded-xl bg-neutral-100 px-3 py-2 text-center text-sm font-black text-neutral-700 transition hover:bg-neutral-200"
-            >
-              Mine
-            </Link>
-
-            <Link
-              href="/leaderboard"
-              className="rounded-xl bg-neutral-100 px-3 py-2 text-center text-sm font-black text-neutral-700 transition hover:bg-neutral-200"
-            >
-              Leaderboard
-            </Link>
-          </div>
-        </div>
-      )}
       {session?.user && <LiveResultsRefresh />}
     </header>
   );

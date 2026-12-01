@@ -1,0 +1,7 @@
+.git/
+.next/
+node_modules/
+.local-sandbox/
+.env
+.env.*
+!.env.example

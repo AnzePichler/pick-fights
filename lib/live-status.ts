@@ -12,4 +12,4 @@ export const getLiveStatus = unstable_cache(async () => {
     lastSyncAt: event.lastSyncAt?.toISOString() ?? null, lastResultAt: event.lastResultAt?.toISOString() ?? null,
     enabled: event.syncEnabled, needsReview: Boolean(event.lastSyncError), completed: event.status === "COMPLETED",
   } : null;
-}, ["live-result-status"], { revalidate: 15, tags: ["leaderboards"] });
+}, ["live-result-status"], { revalidate: 300, tags: ["leaderboards"] });

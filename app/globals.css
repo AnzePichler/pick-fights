@@ -12,15 +12,110 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.pf-action {
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, opacity 160ms ease;
+}
+
+.pf-action:focus-visible,
+.pf-nav-link:focus-visible {
+  outline: 2px solid #2b7fff;
+  outline-offset: 4px;
+}
+
+.pf-action:not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.98);
+}
+
+.pf-nav-link {
+  position: relative;
+  transition: color 160ms ease;
+}
+
+.pf-nav-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 2px;
+  border-radius: 2px;
+  background: #2b7fff;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+
+.pf-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.pf-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: pf-spin 700ms linear infinite;
+}
+
+@keyframes pf-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pf-action:not(:disabled):not([aria-disabled="true"]):hover:not(:active) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px #17171714;
+  }
+
+  .pf-nav-link:hover::after { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-action, .pf-nav-link, .pf-nav-link::after { transition: none; }
+  .pf-action:not(:disabled):not([aria-disabled="true"]):hover:not(:active),
+  .pf-action:not(:disabled):not([aria-disabled="true"]):active { transform: none; }
+  .pf-spinner { animation: none; }
+}
+
+/* Neutral surfaces adapt while prediction and result colours retain their meaning. */
+html[data-theme="dark"] { color-scheme: dark; --background: #030303; --foreground: #ffffff; }
+html[data-theme="dark"] body:has(.pf-sidebar) { background: #030303; }
+html[data-theme="dark"] :is(.bg-white, .pf-sidebar, .pf-sidebar-links, .pf-picks-subnav, .pf-sidebar-toggle) { background-color: #0e0e0e; color: #ffffff; border-color: #303035; }
+html[data-theme="dark"] :is(.bg-neutral-50, .bg-neutral-100, .bg-gray-50, .bg-gray-100, .bg-zinc-50, .bg-zinc-100) { background-color: #222226; }
+html[data-theme="dark"] :is(.text-neutral-900, .text-neutral-800, .text-neutral-700, .text-gray-900, .text-gray-800, .text-gray-700) { color: #ffffff; }
+html[data-theme="dark"] :is(.text-neutral-600, .text-neutral-500, .text-gray-600, .text-gray-500) { color: #aaaab5; }
+html[data-theme="dark"] :is(.border-neutral-100, .border-neutral-200, .border-gray-200, .border-zinc-200) { border-color: #303035; }
+html[data-theme="dark"] .pf-sidebar a { color: #b8b8c2; }
+html[data-theme="dark"] .pf-sidebar a[aria-current="page"], html[data-theme="dark"] .pf-sidebar-account > a[href="/account"] { background: #28282e; color: #f4f4f5; border-color: #303035; }
+html[data-theme="dark"] .pf-sidebar-account, html[data-theme="dark"] .pf-sidebar-inner > a { border-color: #303035; }
+html[data-theme="dark"] .pf-sidebar-links a:hover { background: #28282e; color: #fff; }
+html[data-theme="dark"] [class*="community-picks_panel"] { color: #ffffff; border-color: #303035; }
+html[data-theme="dark"] [class*="community-picks_user"][data-side="0"] { background: #301e25; }
+html[data-theme="dark"] [class*="community-picks_user"][data-side="1"] { background: #1b2940; }
+html[data-theme="dark"] :is(input, select, textarea) { color-scheme: dark; }
+html[data-theme="dark"] { --pf-surface: #0e0e0e; --pf-text: #fff; }
+html[data-theme="dark"] :is(.text-black, .text-neutral-950, .text-zinc-900, .text-zinc-800, .text-zinc-700) { color: #fff; }
+html[data-theme="dark"] :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-gray-50, .bg-gray-100, .bg-zinc-50, .bg-zinc-100) { background-color: #0e0e0e; }
+
+/* Keep full-page shells separate from card surfaces, including translucent stats. */
+html[data-theme="dark"] main { background-color: #030303; color: #fff; }
+html[data-theme="dark"] [data-fighter-card],
+html[data-theme="dark"] [data-fight-stats-surface] { background-color: #0e0e0e; }
+html[data-theme="dark"] [data-fight-stats-container] { color: #fff; }
+html[data-theme="dark"] [data-fight-stats-surface] .bg-neutral-100 { background-color: #222222; }
+html[data-theme="dark"] .pf-sidebar { background: #0e0e0e; }
+
+html[data-theme="dark"] [data-fight-stats-surface] [data-mobile-method-row] > span { color: #bdbdbd; }
+
+html[data-theme="dark"] main[data-picks-page] { background-color: #030303; }
+
+html[data-theme="dark"] main[data-picks-page] [data-fighter-card],
+html[data-theme="dark"] main[data-picks-page] [data-fight-stats-surface] { background-color: #111111; }

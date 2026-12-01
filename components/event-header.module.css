@@ -1,0 +1,20 @@
+.pageHeader { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; padding: 12px 2px 22px; }
+.heading { flex: 1; min-width: min(100%, 240px); }
+.eyebrow { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; color: #737373; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.eyebrow::before { content: ""; width: 20px; height: 2px; background: #ba922d; }
+.eventTitle { margin: 0; color: var(--pf-text, #242428); font-size: clamp(23px, 3vw, 32px); font-weight: 800; line-height: 1.15; letter-spacing: -.035em; text-wrap: balance; }
+.eventMeta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-bottom: 2px; }
+.lockStatus { display: flex; align-items: center; gap: 7px; margin: 0; color: #737373; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.statusDot { width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background: #949494; }
+.statusOpen { background: #2b7fff; }
+.totalScore { margin: 0; color: var(--pf-text, #242428); font-size: 23px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.totalScore span { color: #737373; font-size: 12px; font-weight: 500; }
+.totalScore small { display: block; margin-top: 3px; color: #737373; font-size: 11px; font-weight: 400; text-align: right; }
+@media (max-width: 600px) { .pageHeader { gap: 12px; padding-bottom: 18px; } .eventMeta { align-items: flex-start; } .totalScore small { display: inline; margin-left: 8px; } }
+
+.picksEyebrow::before { background: #2b7fff; }
+
+.eventsEyebrow::before { background: #2ca778; }
+.historyEyebrow::before { background: #8b5cf6; }
+
+.leaderboardEyebrow::before { background: #e07838; }

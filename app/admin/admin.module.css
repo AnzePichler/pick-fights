@@ -1,0 +1,21 @@
+.page { min-height:100vh; background:var(--pf-surface, #f5f6f8); padding:40px 24px 80px; color:var(--pf-text, #171717); }
+.workspace { max-width:1080px; margin:auto; }
+.header { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:28px; }
+.eyebrow,.sectionLabel { font-size:11px; font-weight:800; letter-spacing:.14em; color:#737373; }
+.header h1 { font-size:clamp(30px,4vw,44px); font-weight:900; letter-spacing:-.045em; line-height:1.15; margin:10px 0; }
+.subtitle { font-size:14px; color:#737373; }
+.badge { border:1px solid #d4d4d4; background:white; border-radius:8px; padding:8px 12px; font-size:11px; font-weight:800; letter-spacing:.08em; }
+.overview { display:grid; grid-template-columns:2fr 1fr 1fr; background:var(--pf-surface, #fff); border:1px solid #e5e7eb; border-radius:16px; margin-bottom:20px; }
+.overview > div { padding:22px 24px; }
+.overview > div + div { border-left:1px solid var(--pf-surface, #eee); }
+.overview span { display:block; font-size:10px; font-weight:800; color:#737373; letter-spacing:.1em; margin-bottom:8px; }
+.overview strong { font-size:18px; font-weight:800; letter-spacing:-.025em; }
+.navigation { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:28px; }
+.navigation a { display:flex; align-items:center; justify-content:space-between; padding:15px; background:var(--pf-surface, #fff); border:1px solid #e5e7eb; border-radius:10px; font-size:13px; font-weight:750; transition:border-color .15s,color .15s; }
+.navigation a:hover { border-color:#2b7fff; color:#2b7fff; }
+.navigation a:focus-visible { outline:3px solid #2b7fff; outline-offset:3px; }
+.navigation span { color:#a3a3a3; font-size:10px; }
+.section { scroll-margin-top:30px; margin-bottom:32px; }
+.sectionLabel { margin:0 0 12px 4px; }
+.section > :global(.rounded-3xl),.section > div > :global(.rounded-3xl) { border-radius:16px; border:1px solid #e5e7eb; box-shadow:0 2px 4px #17171703; }
+@media(max-width:640px) { .page { padding:24px 14px 60px; } .header { align-items:flex-start; gap:12px; } .badge { margin-top:4px; font-size:9px; } .overview { grid-template-columns:1fr 1fr; } .overview > div:first-child { grid-column:1/-1; border-bottom:1px solid var(--pf-surface, #eee); } .overview > div:nth-child(2) { border-left:0; } .overview > div { padding:16px; } .overview strong { font-size:16px; } .navigation { grid-template-columns:1fr 1fr; } }

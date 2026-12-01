@@ -45,13 +45,49 @@ export class ProviderError extends Error {
   constructor(message: string, public retryAfterSeconds = 0) { super(message); }
 }
 
-export async function fetchProviderEvent(eventId: string): Promise<ProviderEvent> {
+export async function fetchProviderEvent(eventId: string, options: { preview?: boolean } = {}): Promise<ProviderEvent> {
+  if (!/^[a-zA-Z0-9-]{1,120}$/.test(eventId)) throw new ProviderError("Invalid provider event ID or slug.");
+  const parsed = providerEventSchema.safeParse(await fetchProviderData(`/events/${encodeURIComponent(eventId)}`, options.preview ? 5 * 60_000 : 0));
+  if (!parsed.success) throw new ProviderError("UFCalendar returned an unexpected event format.");
+  return parsed.data;
+}
+
+export async function fetchUpcomingProviderEvents() {
+  const parsed = z.array(z.object({
+    id: providerId, title: z.string().min(1), starts_at: z.string().datetime({ offset: true }),
+    status: z.string(),
+  })).max(50).safeParse(await fetchProviderData("/events?org=ufc&limit=25"));
+  if (!parsed.success) throw new ProviderError("UFCalendar returned an unexpected upcoming-events format.");
+  return parsed.data;
+}
+
+// Instance-local only: cold starts can still fetch again. Never use stale data
+// for approval, mapping confirmation or result polling.
+const recentResponses = new Map<string, { value: unknown; at: number }>();
+const pendingRequests = new Map<string, Promise<unknown>>();
+
+async function fetchProviderData(endpoint: string, maxAgeMs = 0): Promise<unknown> {
+  const cached = recentResponses.get(endpoint);
+  if (maxAgeMs > 0 && cached && Date.now() - cached.at < maxAgeMs) return cached.value;
+  const pending = pendingRequests.get(endpoint);
+  if (pending) return pending;
+  const request = requestProviderData(endpoint).then((value) => {
+    // Bound memory even if admins preview many different IDs.
+    if (recentResponses.size >= 50) recentResponses.delete(recentResponses.keys().next().value!);
+    recentResponses.set(endpoint, { value, at: Date.now() });
+    return value;
+  });
+  pendingRequests.set(endpoint, request);
+  try { return await request; }
+  finally { pendingRequests.delete(endpoint); }
+}
+
+async function requestProviderData(endpoint: string): Promise<unknown> {
   const key = process.env.UFCALENDAR_API_KEY;
   if (!key) throw new ProviderError("UFCalendar API key is not configured.");
-  if (!/^[a-zA-Z0-9-]{1,120}$/.test(eventId)) throw new ProviderError("Invalid provider event ID or slug.");
   let response: Response;
   try {
-    response = await fetch(`https://api.ufcalendar.com/v1/events/${encodeURIComponent(eventId)}`, {
+    response = await fetch(`https://api.ufcalendar.com/v1${endpoint}`, {
       headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
       cache: "no-store", signal: AbortSignal.timeout(10_000), redirect: "error",
     });
@@ -66,16 +102,13 @@ export async function fetchProviderEvent(eventId: string): Promise<ProviderEvent
     throw new ProviderError(`UFCalendar returned HTTP ${response.status}.`, Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : 0);
   }
   if (Number(response.headers.get("content-length")) > 2_000_000) throw new ProviderError("UFCalendar response is too large.");
-  let parsed: ReturnType<typeof providerEventSchema.safeParse>;
   try {
     const body = await response.text();
     if (body.length > 2_000_000) throw new Error();
-    parsed = providerEventSchema.safeParse(JSON.parse(body).data);
+    return JSON.parse(body).data;
   } catch {
     throw new ProviderError("UFCalendar returned invalid JSON.");
   }
-  if (!parsed.success) throw new ProviderError("UFCalendar returned an unexpected event format.");
-  return parsed.data;
 }
 
 export function normalizeProviderResult(fight: ProviderFight, mapping: FightMapping): ResultUpdate | null {

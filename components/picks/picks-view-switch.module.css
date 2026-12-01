@@ -1,0 +1,81 @@
+.dock {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  z-index: 40;
+  width: min(176px, calc(100% - 32px));
+}
+
+/* Reserve space above the event heading while keeping the switch visible on scroll. */
+:global(main):has(.dock) { padding-top: 96px; }
+
+.switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: var(--pf-surface, #f4f5f7);
+  box-shadow: 0 2px 8px #17171708;
+}
+
+.option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #737373;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.option[aria-current="page"] { color: var(--pf-text, #171717); background: var(--pf-surface, #fff); box-shadow: 0 1px 4px #17171714; }
+.option:focus-visible { outline: 3px solid #2b7fff; outline-offset: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .option:hover { color: var(--pf-text, #171717); background: var(--pf-surface, #eaecef); }
+  .option[aria-current="page"]:hover { color: var(--pf-text, #171717); background: var(--pf-surface, #fff); }
+}
+
+@media (min-width: 768px) {
+  .dock { top: 16px; right: 24px; }
+  .option { font-size: 13px; }
+}
+
+@media (max-width: 767px) {
+  .dock {
+    top: calc(88px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 152px;
+  }
+
+  .switch {
+    gap: 2px;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--pf-surface, #f4f5f7);
+    box-shadow: 0 2px 8px #1717170a;
+  }
+
+  .option {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option { transition: none; }
+}

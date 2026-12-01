@@ -51,7 +51,7 @@ export async function recalculateEventScores(transaction: Prisma.TransactionClie
       if (isCorrectWinnerPick({ ...choice, result: choice.fight.result })) correct++;
       choices.push({ id: choice.id, points: pickPoints, rarityMultiplier, ...counts });
     }
-    const totalPicked = submission.choices.length;
+    const totalPicked = submission.choices.filter((choice) => choice.fight.result?.status !== "CANCELLED").length;
     const data = { points, correct, totalPicked, correctPercentage: totalPicked ? Math.round(correct / totalPicked * 1000) / 10 : 0, computedAt: new Date() };
     await transaction.userEventScore.upsert({
       where: { userId_eventId: { userId: submission.userId, eventId } },
