@@ -71,6 +71,43 @@ export default function AdminResultsForm({ event }: Props) {
     return initialResults;
   });
 
+  const [fightIds, setFightIds] = useState(() => event.fights.map((fight) => fight.id));
+  const [savedFightIds, setSavedFightIds] = useState(() => event.fights.map((fight) => fight.id));
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [orderMessage, setOrderMessage] = useState("");
+  const orderChanged = fightIds.some((id, index) => id !== savedFightIds[index]);
+
+  function moveFight(id: string, targetIndex: number) {
+    setFightIds((current) => {
+      const next = current.filter((fightId) => fightId !== id);
+      next.splice(targetIndex, 0, id);
+      return next;
+    });
+    setOrderMessage("");
+  }
+
+  async function saveOrder() {
+    setSavingOrder(true);
+    setOrderMessage("");
+    try {
+      const response = await fetch("/api/admin/fights/order", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId: event.id, fightIds, previousFightIds: savedFightIds }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to save order.");
+      setSavedFightIds([...fightIds]);
+      setOrderMessage("Fight order saved.");
+      router.refresh();
+    } catch (error) {
+      setOrderMessage(error instanceof Error ? error.message : "Failed to save order.");
+    } finally {
+      setSavingOrder(false);
+    }
+  }
+
   const [isSaving, setIsSaving] = useState(false);
   const [dirtyFightIds, setDirtyFightIds] = useState<Set<string>>(new Set());
   const [markCompleted, setMarkCompleted] = useState(false);
@@ -207,7 +244,16 @@ export default function AdminResultsForm({ event }: Props) {
         )}
       </div>
 
-      {event.fights.map((fight) => {
+      <div className="rounded-3xl bg-white p-6 shadow-sm">
+        <p className="mb-3 text-sm">Drag the handle or use the arrows to reorder fights. The top fight appears first.</p>
+        <button type="button" onClick={saveOrder} disabled={!orderChanged || savingOrder || isSaving}
+          className="rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-40">
+          {savingOrder ? "Saving order…" : "Save fight order"}
+        </button>
+        <p role="status" className="mt-2 text-sm">{orderMessage || (orderChanged ? "Unsaved order changes." : "")}</p>
+      </div>
+      {fightIds.map((fightId, index) => {
+        const fight = event.fights.find((item) => item.id === fightId)!;
         const result = results[fight.id];
         const selectedValue =
           result.status === "WINNER" && result.winnerFighterId
@@ -217,11 +263,25 @@ export default function AdminResultsForm({ event }: Props) {
         return (
           <div
             key={fight.id}
+            onDragOver={(event) => { if (draggedId && !savingOrder) event.preventDefault(); }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (draggedId && !savingOrder) moveFight(draggedId, index);
+              setDraggedId(null);
+            }}
             className="overflow-hidden rounded-3xl bg-white shadow-sm"
           >
             <div className="border-b border-neutral-100 bg-neutral-50 px-6 py-4">
               <div className="text-xs font-black uppercase tracking-widest text-neutral-400">
-                Fight {fight.order}
+                <span>Fight {index + 1}</span>
+                <span className="ml-4 inline-flex gap-2">
+                  <button type="button" draggable={!savingOrder} disabled={savingOrder}
+                    aria-label={`Drag ${fight.fighterA.name} vs ${fight.fighterB.name}`}
+                    onDragStart={(event) => { setDraggedId(fight.id); event.dataTransfer.setData("text/plain", fight.id); event.dataTransfer.effectAllowed = "move"; }}
+                    onDragEnd={() => setDraggedId(null)} className="cursor-grab rounded border px-3 py-2">⠿</button>
+                  <button type="button" disabled={savingOrder || index === 0} onClick={() => moveFight(fight.id, index - 1)} aria-label={`Move fight ${index + 1} up`} className="rounded border px-3 py-2 disabled:opacity-30">↑</button>
+                  <button type="button" disabled={savingOrder || index === fightIds.length - 1} onClick={() => moveFight(fight.id, index + 1)} aria-label={`Move fight ${index + 1} down`} className="rounded border px-3 py-2 disabled:opacity-30">↓</button>
+                </span>
               </div>
 
               <div className="mt-1 text-xl font-black text-neutral-800">
@@ -315,7 +375,7 @@ export default function AdminResultsForm({ event }: Props) {
         <button
           type="button"
           onClick={saveResults}
-          disabled={isSaving}
+          disabled={isSaving || savingOrder}
           className="rounded-2xl bg-blue-600 px-8 py-4 font-black text-white shadow-lg transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-neutral-400"
         >
           {isSaving ? "Saving..." : "Save results"}
