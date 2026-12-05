@@ -48,8 +48,9 @@ export default function FightAccordion({
     editableFightIds ?? fights.map((fight) => fight.id),
   );
 
-  const totalFights = fights.length;
-  const pickedCount = fights.filter((fight) => selectedPicks[fight.id]).length;
+  const availableFights = fights.filter(fight => initialPicks[fight.id] || editableFightIdSet.has(fight.id));
+  const totalFights = availableFights.length;
+  const pickedCount = availableFights.filter((fight) => selectedPicks[fight.id]).length;
   const allPicksMade = pickedCount === totalFights;
   const locked = isLocked || hasSubmitted;
 

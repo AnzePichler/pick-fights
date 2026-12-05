@@ -1,0 +1,12 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { eligiblePickFightIds } from '../lib/pick-eligibility';
+const now = new Date('2026-12-05T20:00:00Z');
+const fights = [1,2,3,4,5].map(order => ({ id: String(order), order, result: null as {status:string} | null }));
+const event = { status: 'LOCKED', lockAt: new Date(now.getTime()-1000), fights };
+test('first chronological fight is buffer before any result', () => assert.deepEqual(eligiblePickFightIds(event, now), ['4','3','2','1']));
+test('latest chronological result plus next bout locks even with gaps', () => assert.deepEqual(eligiblePickFightIds({...event, fights: fights.map(f => f.order === 3 ? {...f,result:{status:'WINNER'}} : f)}, now), ['1']));
+test('cancellation neither advances cutoff nor consumes buffer', () => assert.deepEqual(eligiblePickFightIds({...event, fights: fights.map(f => f.order === 5 ? {...f,result:{status:'CANCELLED'}} : f)}, now), ['3','2','1']));
+test('before deadline all unsettled fights remain available', () => assert.equal(eligiblePickFightIds({...event,status:'OPEN',lockAt:new Date(now.getTime()+1000)},now).length,5));
+test('completed and draft cards stay closed', () => { for(const status of ['COMPLETED','DRAFT']) assert.deepEqual(eligiblePickFightIds({...event,status},now),[]); });
+test('main event result leaves no available fights', () => assert.deepEqual(eligiblePickFightIds({...event,fights:fights.map(f=>f.order===1?{...f,result:{status:'DRAW'}}:f)},now),[]));

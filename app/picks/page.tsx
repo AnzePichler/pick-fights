@@ -1,3 +1,4 @@
+import { eligiblePickFightIds } from "@/lib/pick-eligibility";
 // app/picks/page.tsx
 import { redirect } from "next/navigation";
 
@@ -156,22 +157,13 @@ export default async function PicksPage({ searchParams }: PageProps) {
   const hasExistingSubmission = Boolean(existingSubmission);
   const allActivePicksMade = missingFightIds.length === 0;
 
-  const now = new Date();
+  const eligibleIds = new Set(eligiblePickFightIds(event));
+  const editableFightIds = missingFightIds.filter(id => eligibleIds.has(id));
+  const picksAreLocked = editableFightIds.length === 0;
 
-  const picksAreClosedByEvent =
-    event.status !== "OPEN" || event.lockAt.getTime() <= now.getTime();
-
-  const picksAreLocked =
-    picksAreClosedByEvent || (hasExistingSubmission && allActivePicksMade);
-
+  // Keep the existing community access requirement: a complete saved card.
   const canViewOthers = hasExistingSubmission && allActivePicksMade;
   const view = canViewOthers ? requestedView : "mine";
-
-  const editableFightIds = picksAreClosedByEvent
-    ? []
-    : hasExistingSubmission
-      ? missingFightIds
-      : event.fights.map((fight) => fight.id);
 
   const communityPicks: Record<string, FightCommunityPicks> = {};
 

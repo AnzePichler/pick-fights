@@ -524,3 +524,17 @@ upcoming drafts without saved entries or protected results. It makes no provider
 requests and does not publish or enable sync. Existing approval checks still
 require fresh official-card and provider verification; manually entering a bout
 does not make an unlisted matchup eligible for publication.
+
+### Late Picks: one-fight buffer
+
+After the event deadline, Picks accepts missing selections on OPEN/LOCKED cards
+only after the latest settled bout plus one subsequent non-cancelled bout. Cards
+are stored headliner first, so chronology uses descending fight order. Before any
+result, the opening bout is the buffer. Cancelled bouts neither advance nor consume
+the buffer. Existing picks cannot be edited; all currently eligible missing bouts
+must be submitted together. Fantasy deadlines and community access rules are unchanged.
+Submission checks run under the event row lock shared with result updates.
+This relies on stored card order and timely results; it cannot detect multiple
+unreported finished fights or actual running-order changes.
+
+Check the eligibility policy with `npx tsx --test tests/pick-eligibility.test.ts`.
